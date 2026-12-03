@@ -1,0 +1,42 @@
+name: CorAudit CI — OpenMinion 0.1 Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Create venv and install CorAudit + OpenMinion 0.1
+        run: |
+          uv venv .venv --python 3.12
+          uv pip install --python .venv/bin/python -e ".[dev]"
+
+      - name: Verify 10/10 OpenMinion 0.1 Building Blocks + 4 Upstream Bug Repros
+        run: |
+          .venv/bin/coraudit selftest --out selftest-ci-report.json
+
+      - name: Run full pytest suite
+        run: |
+          .venv/bin/pytest -v
+
+      - name: Upload CI verification artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coraudit-selftest-ci
+          path: selftest-ci-report.json
