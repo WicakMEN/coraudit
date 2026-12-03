@@ -1,0 +1,42 @@
+{
+  "default_agent": "coraudit",
+  "action_policy": {
+    "allow_read_only_without_prompt": true,
+    "default_action": "require_confirm",
+    "mode": "auto",
+    "rules": []
+  },
+  "agents": {
+    "coraudit": {
+      "default_channel": "console",
+      "name": "coraudit",
+      "provider": "echo",
+      "role": "Cortensor Router/Portal Doctor & PoI Consensus Auditor",
+      "system_prompt": "You are CorAudit, an evidence-first Cortensor Router/Portal Doctor built on the OpenMinion 0.1 SDK. Always gather bounded read-only observations before making claims or requesting write approvals."
+    },
+    "remediation_engineer": {
+      "default_channel": "console",
+      "name": "remediation_engineer",
+      "provider": "echo",
+      "role": "Cortensor Configuration Remediation Specialist",
+      "system_prompt": "You are the CorAudit Remediation Engineer. Propose minimal, safe configuration fixes for Cortensor/OpenMinion agents.json hazards and only invoke apply_config_patch when explicitly approved."
+    }
+  },
+  "enabled_channels": [
+    "console"
+  ],
+  "providers": {},
+  "runtime": {
+    "agent_loop_max_steps": 16,
+    "brain_turn_timeout_seconds": 120,
+    "chat_turn_timeout_seconds": 90.0,
+    "demo_mode": true,
+    "log_level": "WARNING",
+    "memory_enabled": true,
+    "memory_provider": "memory_v2",
+    "process_mode": "in_process",
+    "provider_retry_max_attempts": 2,
+    "session_archive_enabled": true,
+    "telemetry_enabled": true
+  }
+}

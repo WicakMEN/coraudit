@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "coraudit"
+version = "0.1.0"
+description = "Autonomous Cortensor Router/Portal Doctor, Multi-Model PoI Consensus Auditor & OpenMinion 0.1 Diagnostic Workbench"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Haryo Wicaksono (WicakMEN)" }]
+keywords = ["cortensor", "openminion", "ai-agents", "diagnostics", "poi", "llm-ops"]
+dependencies = [
+  "openminion>=0.1.25,<0.2",
+  "httpx>=0.27,<1",
+  "pydantic>=2",
+  "rich>=13.0",
+  "typer>=0.12",
+  "fastapi>=0.115",
+  "uvicorn>=0.30",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "pytest-asyncio>=0.23",
+  "ruff>=0.11",
+]
+
+[project.scripts]
+coraudit = "coraudit.cli:app"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

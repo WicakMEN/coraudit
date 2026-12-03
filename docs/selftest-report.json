@@ -1,0 +1,236 @@
+{
+  "openminion_version": "0.1.25",
+  "coraudit_version": "0.1.0",
+  "python_version": "3.12.10",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "timestamp": "2026-12-03T06:25:08.478549+00:00",
+  "blocks_passed": 10,
+  "blocks_total": 10,
+  "upstream_bugs_reproduced": 4,
+  "block_results": [
+    {
+      "block_id": "01_agent_execution",
+      "block_name": "Agent Execution",
+      "status": "passed",
+      "duration_ms": 2376.4,
+      "summary": "Structured AuditVerdict validated (status=healthy), run_stream observed 9 callback events, AgentOutputValidationError caught=True.",
+      "evidence": {
+        "run_id": "6283798036cd42bea129370bcb3dcbfa",
+        "session_id": "selftest-exec-1",
+        "stream_callbacks": 9,
+        "validation_error_caught": true
+      }
+    },
+    {
+      "block_id": "02_models",
+      "block_name": "Models & Cortensor Adapters",
+      "status": "passed",
+      "duration_ms": 833.0,
+      "summary": "Verified Portal OpenAI-compatible path, direct Cortensor Router v2 completion path, and CortensorProvider automatic retry over offchain_result_pending URN.",
+      "evidence": {
+        "portal_ok": true,
+        "router_ok": true,
+        "cortensor_adapter_urn_retry_text": "READY: Cortensor router session healthy and deterministic.",
+        "adapter_latency_ms": 94
+      }
+    },
+    {
+      "block_id": "03_tools",
+      "block_name": "Tools (@openminion.tool)",
+      "status": "passed",
+      "duration_ms": 1322.0,
+      "summary": "READ_ONLY idempotent tool executed without confirmation prompt; detected 3 Cortensor config hazards (CORTENSOR_DOUBLE_CHAT_URL_BUG, CORTENSOR_ZERO_ATTEMPTS_CRASH, CORTENSOR_PARALLEL_SESSION_CONTENTION).",
+      "evidence": {
+        "reply_snippet": "coraudit: [act] closure judgment unavailable; turn marked unverified and stopped. Inspect the closure judge before retrying; earlier tool si",
+        "hazards_detected": [
+          "CORTENSOR_DOUBLE_CHAT_URL_BUG",
+          "CORTENSOR_ZERO_ATTEMPTS_CRASH",
+          "CORTENSOR_PARALLEL_SESSION_CONTENTION"
+        ]
+      }
+    },
+    {
+      "block_id": "04_permissions",
+      "block_name": "Permissions & Action Policy",
+      "status": "passed",
+      "duration_ms": 1724.8,
+      "summary": "ActionPolicy intercepted bare @tool write: deny kept disk untouched (file_exists=False); allow_once wrote report (file_exists=True).",
+      "evidence": {
+        "deny_callbacks": [
+          "write_diagnostic_report"
+        ],
+        "existed_after_deny": false,
+        "allow_callbacks": [
+          "write_diagnostic_report"
+        ],
+        "existed_after_allow": true
+      }
+    },
+    {
+      "block_id": "05_sessions",
+      "block_name": "Sessions (Continuity & Isolation)",
+      "status": "passed_with_caveat",
+      "duration_ms": 1818.5,
+      "summary": "Python SDK session continuity and per-call session_id isolation succeeded. Caveat: standalone `sessctl` CLI crashes without optional [blockchain] extra (OM-BUG-01).",
+      "evidence": {
+        "shared_session_id": "selftest-shared-sess",
+        "isolated_session_id": "selftest-isolated-sess",
+        "shared_run_ids": [
+          "ea4c3f3066c84a5486a86cbf6a6d930b",
+          "999c42034c6741d3b126075d3e57aca0"
+        ]
+      }
+    },
+    {
+      "block_id": "06_memory",
+      "block_name": "Memory (MemoryBundle & SophiaGraph Namespace)",
+      "status": "passed",
+      "duration_ms": 20.8,
+      "summary": "Recorded typed SophiaGraph MemoryNamespace fact, exported MemoryBundle (712 bytes), and imported 1 record cleanly.",
+      "evidence": {
+        "imported_count": 1,
+        "namespace": {
+          "agent_id": "coraudit",
+          "project_id": "coraudit",
+          "session_id": "selftest-mem"
+        }
+      }
+    },
+    {
+      "block_id": "07_skills",
+      "block_name": "Skills (SKILL.md Harness Validation)",
+      "status": "passed",
+      "duration_ms": 4132.6,
+      "summary": "Validated 2 repository SKILL.md bundles via `openminion skill test` (all_passed=True).",
+      "evidence": {
+        "cortensor-router-doctor": {
+          "returncode": 0,
+          "stdout": "{\n  \"ok\": true,\n  \"report\": {\n    \"skill_id\": \"C:\\\\Users\\\\WicakMen\\\\.gemini\\\\antigravity\\\\scratch\\\\coraudit\\\\.agents\\\\skills\\\\cortensor-router-doctor\",\n    \"scenarios\": [\n      {\n        \"scenario_id\": \"harness:C:\\\\Users\\\\WicakMen\\\\.gemini\\"
+        },
+        "poi-consensus-audit": {
+          "returncode": 0,
+          "stdout": "{\n  \"ok\": true,\n  \"report\": {\n    \"skill_id\": \"C:\\\\Users\\\\WicakMen\\\\.gemini\\\\antigravity\\\\scratch\\\\coraudit\\\\.agents\\\\skills\\\\poi-consensus-audit\",\n    \"scenarios\": [\n      {\n        \"scenario_id\": \"harness:C:\\\\Users\\\\WicakMen\\\\.gemini\\\\ant"
+        }
+      }
+    },
+    {
+      "block_id": "08_tasks",
+      "block_name": "Tasks (submit_turn Stream & Idempotency)",
+      "status": "passed",
+      "duration_ms": 554.1,
+      "summary": "submit_turn streamed 12 ordered TurnChunks (monotonic=True), exact idempotency_key replay succeeded, conflicting reuse rejected=True.",
+      "evidence": {
+        "trace_id": "c35a81e6247e4dd699487e281e8fc197",
+        "chunk_kinds": [
+          "status",
+          "status",
+          "status",
+          "status",
+          "status",
+          "status",
+          "status",
+          "status",
+          "status",
+          "status",
+          "final_text",
+          "status"
+        ],
+        "sequences": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "conflict_rejected": true
+      }
+    },
+    {
+      "block_id": "09_delegation",
+      "block_name": "Delegation (subagent & Handoff)",
+      "status": "passed",
+      "duration_ms": 2815.3,
+      "summary": "Bounded subagent(poi_analyst) returned isolated response and Handoff triggered policy approval (['transfer_to_remediation_engineer']) before transferring to remediation_engineer.",
+      "evidence": {
+        "subagent_text": "coraudit: READY: Cortensor Portal endpoint deterministic and healthy.",
+        "handoff_approvals": [
+          "transfer_to_remediation_engineer"
+        ],
+        "handoff_text": "coraudit: [act] closure judgment unavailable; turn marked unverified and stopped. Inspect the closur"
+      }
+    },
+    {
+      "block_id": "10_diagnostics",
+      "block_name": "Diagnostics & Telemetry",
+      "status": "passed",
+      "duration_ms": 982.5,
+      "summary": "Collected APIRuntime posture/capabilities/tool inventory and verified PoI drift detection (agreement=0.00, status=unhealthy).",
+      "evidence": {
+        "posture_keys": [
+          "agent",
+          "brain_bridge_active",
+          "bridge_diagnostics",
+          "canonical_turn_path",
+          "canonical_turn_path_ref",
+          "capability_layering",
+          "execution_boundary_policy",
+          "fallback_reason",
+          "runtime_mode"
+        ],
+        "capability_type": "dict",
+        "inventory_type": "list",
+        "drift_poi_score": 0.0,
+        "drift_poi_status": "unhealthy"
+      }
+    }
+  ],
+  "upstream_bugs": [
+    {
+      "bug_id": "OM-BUG-01",
+      "title": "sessctl CLI crashes at import time without optional [blockchain] extra (web3)",
+      "component": "openminion.modules.session.cli / openminion.tools.blockchain",
+      "severity": "high",
+      "reproduced": true,
+      "expected": "sessctl --help exits with code 0 on a default `pip install openminion` install.",
+      "actual": "ModuleNotFoundError: No module named 'web3' raised via eager tools/blockchain/__init__.py -> registrar -> plugin -> resolution import.",
+      "file_reference": "src/openminion/modules/session/cli.py:32 -> src/openminion/tools/blockchain/__init__.py:1"
+    },
+    {
+      "bug_id": "OM-BUG-02",
+      "title": "CortensorProvider mangles /v1/chat/completions into /v1/chat/chat/completions & misroutes auto mode",
+      "component": "openminion.modules.llm.providers.cortensor.adapter",
+      "severity": "high",
+      "reproduced": true,
+      "expected": "_resolve_openai_chat_url returns 'https://api.cortensor.app/v1/chat/completions' and _resolve_api_mode('auto', ...) returns 'openai_chat'.",
+      "actual": "_resolve_openai_chat_url -> 'https://api.cortensor.app/v1/chat/chat/completions'; _resolve_api_mode -> 'cortensor_completion'",
+      "file_reference": "src/openminion/modules/llm/providers/cortensor/adapter.py:818-845"
+    },
+    {
+      "bug_id": "OM-BUG-03",
+      "title": "CortensorProvider.complete() crashes with unhandled AssertionError when empty_result_max_attempts <= 0",
+      "component": "openminion.modules.llm.providers.cortensor.adapter",
+      "severity": "medium",
+      "reproduced": true,
+      "expected": "Clamp empty_result_max_attempts to >= 1 via _resolve_positive_int or raise typed LLMCtlError.",
+      "actual": "Unhandled AssertionError raised at `assert parsed is not None`",
+      "file_reference": "src/openminion/modules/llm/providers/cortensor/adapter.py:84-87,112-198"
+    },
+    {
+      "bug_id": "OM-BUG-04",
+      "title": "CortensorProvider exhausted empty-response retries bypass enhanced error message, trace_id, and attempts",
+      "component": "openminion.modules.llm.providers.cortensor.adapter",
+      "severity": "medium",
+      "reproduced": true,
+      "expected": "Exhausted retries raise LLMCtlError with '(provider empty response after N attempts, trace_id=...)' and details containing 'trace_id' and 'attempts'.",
+      "actual": "code=EMPTY_PAYLOAD, message='Cortensor response did not include text or tool calls', details_keys=['retryable']",
+      "file_reference": "src/openminion/modules/llm/providers/cortensor/adapter.py:143-196"
+    }
+  ]
+}

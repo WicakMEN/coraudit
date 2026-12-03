@@ -1,0 +1,63 @@
+{
+  "default_agent": "coraudit",
+  "action_policy": {
+    "allow_read_only_without_prompt": true,
+    "default_action": "require_confirm",
+    "mode": "auto",
+    "rules": []
+  },
+  "agents": {
+    "coraudit": {
+      "default_channel": "console",
+      "name": "coraudit",
+      "provider": "cortensor",
+      "role": "Cortensor Router/Portal Doctor & PoI Consensus Auditor",
+      "system_prompt": "You are CorAudit, an evidence-first Cortensor Router/Portal Doctor built on the OpenMinion 0.1 SDK. Always gather bounded read-only observations before making claims or requesting write approvals."
+    },
+    "remediation_engineer": {
+      "default_channel": "console",
+      "name": "remediation_engineer",
+      "provider": "cortensor",
+      "role": "Cortensor Configuration Remediation Specialist",
+      "system_prompt": "You are the CorAudit Remediation Engineer. Propose minimal, safe configuration fixes for Cortensor/OpenMinion agents.json hazards and only invoke apply_config_patch when explicitly approved."
+    }
+  },
+  "enabled_channels": [
+    "console"
+  ],
+  "providers": {
+    "cortensor": {
+      "api_key": "",
+      "api_key_env": "CORTENSOR_API_KEY",
+      "api_mode": "cortensor_completion",
+      "base_url": "http://127.0.0.1:8080/api/v2/completions",
+      "model": "gpt-oss-20b",
+      "session_id": 1,
+      "session_pool": "auto",
+      "session_parallel_requests": 1,
+      "session_retry_rounds": 1,
+      "result_wait_attempts": 3,
+      "result_wait_interval_seconds": 1.0,
+      "precommit_timeout_seconds": 180,
+      "timeout_seconds": 420,
+      "max_tokens": 4096,
+      "temperature": 0.1,
+      "tool_call_strategy": "hybrid",
+      "privacy_level": "high",
+      "http_connection_reuse_enabled": true
+    }
+  },
+  "runtime": {
+    "agent_loop_max_steps": 16,
+    "brain_turn_timeout_seconds": 120,
+    "chat_turn_timeout_seconds": 90.0,
+    "demo_mode": false,
+    "log_level": "WARNING",
+    "memory_enabled": true,
+    "memory_provider": "memory_v2",
+    "process_mode": "in_process",
+    "provider_retry_max_attempts": 2,
+    "session_archive_enabled": true,
+    "telemetry_enabled": true
+  }
+}

@@ -1,0 +1,84 @@
+diff --git a/src/openminion/modules/llm/providers/cortensor/adapter.py b/src/openminion/modules/llm/providers/cortensor/adapter.py
+index 35638f9..be7f398 100644
+--- a/src/openminion/modules/llm/providers/cortensor/adapter.py
++++ b/src/openminion/modules/llm/providers/cortensor/adapter.py
+@@ -81,9 +81,9 @@ class CortensorProvider:
+         )
+         tool_call_strategy = str(config.get("tool_call_strategy", "hybrid"))
+ 
+-        empty_result_max_attempts = _as_int(
++        empty_result_max_attempts = self._resolve_positive_int(
+             config.get("empty_result_max_attempts"),
+-            self._DEFAULT_EMPTY_RESULT_MAX_ATTEMPTS,
++            default_value=self._DEFAULT_EMPTY_RESULT_MAX_ATTEMPTS,
+         )
+         empty_result_backoff_ms = _as_int(
+             config.get("empty_result_backoff_ms"), self._DEFAULT_EMPTY_RESULT_BACKOFF_MS
+@@ -140,25 +140,25 @@ class CortensorProvider:
+                 )
+                 break
+             except LLMCtlError as exc:
+-                if (
+-                    exc.code in {"EMPTY_PAYLOAD", "EMPTY_URN_CONTENT"}
+-                    and attempt < empty_result_max_attempts
+-                ):
++                if exc.code in {"EMPTY_PAYLOAD", "EMPTY_URN_CONTENT"}:
+                     if api_mode == "openai_chat":
+                         last_error = exc
+                         telemetry_attempt = attempt
+                         telemetry_empty_reason = exc.code
+                         telemetry_urn_present = exc.details.get("urn_present", False)
+-                        backoff = min(
+-                            empty_result_backoff_ms * (2 ** (attempt - 1)),
+-                            empty_result_max_backoff_ms,
+-                        )
+-                        jitter = random.randint(0, int(backoff * 0.3))
+-                        sleep_seconds = (backoff + jitter) / 1000.0
+-                        time.sleep(sleep_seconds)
+-                        continue
++                        if attempt < empty_result_max_attempts:
++                            backoff = min(
++                                empty_result_backoff_ms * (2 ** (attempt - 1)),
++                                empty_result_max_backoff_ms,
++                            )
++                            jitter = random.randint(0, int(backoff * 0.3))
++                            sleep_seconds = (backoff + jitter) / 1000.0
++                            time.sleep(sleep_seconds)
++                            continue
++                        break
+                     if (
+                         api_mode == "cortensor_completion"
++                        and attempt < empty_result_max_attempts
+                         and self._api_mode_allows_completion_to_chat_fallback(
+                             configured_api_mode
+                         )
+@@ -819,7 +819,9 @@ class CortensorProvider:
+         normalized = (configured_mode or "").strip().lower()
+         if normalized in {"openai_chat", "cortensor_completion"}:
+             return normalized
+-        path = urlparse(base_url).path.strip().lower()
++        path = urlparse(base_url).path.strip().rstrip("/").lower()
++        if path.endswith("/chat/completions"):
++            return "openai_chat"
+         if path.endswith("/completions"):
+             return "cortensor_completion"
+         return "openai_chat"
+@@ -832,14 +834,16 @@ class CortensorProvider:
+ 
+     def _resolve_openai_chat_url(self, base_url: str) -> str:
+         normalized = self._normalize_cortensor_base_url(base_url).rstrip("/")
+-        if normalized.lower().endswith("/completions"):
+-            normalized = normalized[: -len("/completions")]
+         if normalized.lower().endswith("/chat/completions"):
+             return normalized
++        if normalized.lower().endswith("/completions"):
++            normalized = normalized[: -len("/completions")]
+         return f"{normalized}/chat/completions"
+ 
+     def _resolve_completion_url(self, base_url: str) -> str:
+         normalized = self._normalize_cortensor_base_url(base_url).rstrip("/")
++        if normalized.lower().endswith("/chat/completions"):
++            normalized = normalized[: -len("/chat/completions")]
+         if normalized.lower().endswith("/completions"):
+             return normalized
+         return f"{normalized}/completions"
