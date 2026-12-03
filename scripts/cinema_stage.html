@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>CorAudit 3D Cinema Launch Stage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 1920px; height: 1080px; overflow: hidden;
+    background: #070709; color: #f4f4f5;
+    font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage {
+    position: relative; width: 1920px; height: 1080px; overflow: hidden;
+    background: radial-gradient(circle at 50% 42%, #131318 0%, #09090b 58%, #050507 100%);
+  }
+  #bg-3d { position: absolute; inset: 0; width: 1920px; height: 1080px; z-index: 1; }
+  /* Film grain + vignette for true cinema depth */
+  .vignette {
+    position: absolute; inset: 0; z-index: 40; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,0.58) 100%);
+  }
+  .scan-flash {
+    position: absolute; inset: 0; z-index: 38; pointer-events: none; opacity: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(249,115,22,0.22) 48%, rgba(255,255,255,0.45) 50%, rgba(249,115,22,0.22) 52%, transparent 100%);
+  }
+
+  /* 3D Camera World for UI Showcase */
+  .world-3d {
+    position: absolute; inset: 0; z-index: 10;
+    perspective: 2100px; perspective-origin: 50% 50%;
+    display: grid; place-items: center;
+    pointer-events: none;
+  }
+  .ui-rig {
+    position: relative; width: 1720px; height: 968px;
+    transform-style: preserve-3d;
+    will-change: transform, opacity;
+    opacity: 0;
+  }
+  /* Machined physical display bezel + multi-layer Studio Shadow */
+  .bezel {
+    position: relative; width: 100%; height: 100%; border-radius: 14px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: #09090b;
+    box-shadow:
+      0 60px 140px rgba(0, 0, 0, 0.85),
+      0 20px 50px rgba(0, 0, 0, 0.72),
+      0 0 0 1px rgba(249, 115, 22, 0.12),
+      inset 0 1px 0 rgba(255,255,255,0.12);
+  }
+  .ui-layer {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; opacity: 0;
+  }
+  .sheen {
+    position: absolute; inset: -40%; z-index: 12; pointer-events: none;
+    background: linear-gradient(115deg, transparent 42%, rgba(255,255,255,0.08) 49%, rgba(255,255,255,0.02) 54%, transparent 60%);
+    transform: translateX(-60%);
+  }
+  /* Sharp Orange Scanline Wipe Blade */
+  .wipe-blade {
+    position: absolute; top: 0; bottom: 0; width: 4px; z-index: 14; opacity: 0;
+    background: #f97316; box-shadow: 0 0 28px 6px rgba(249,115,22,0.75);
+  }
+
+  /* Organic Presentation Cursor inside UI Coordinates */
+  .cursor-wrap {
+    position: absolute; z-index: 20; left: 0; top: 0; opacity: 0;
+    transform: translate(-100px, -100px); pointer-events: none;
+  }
+  .cursor-ring {
+    position: absolute; left: -24px; top: -24px; width: 48px; height: 48px;
+    border-radius: 50%; border: 2.5px solid #f97316; opacity: 0; transform: scale(0.2);
+  }
+  .cursor-svg {
+    width: 28px; height: 28px; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.75));
+    transform-origin: 4px 4px;
+  }
+
+  /* Act I / Act VI Kinetic Typography Overlays */
+  .kinetic-layer {
+    position: absolute; inset: 0; z-index: 25; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 0 140px;
+  }
+  .hook-wrap { opacity: 0; text-align: center; align-items: center; display: flex; flex-direction: column; }
+  .hook-kicker {
+    font-family: "IBM Plex Mono", monospace; font-size: 18px; letter-spacing: 0.22em;
+    color: #f97316; font-weight: 600; margin-bottom: 24px; text-transform: uppercase;
+  }
+  .hook-line-mask { overflow: hidden; padding: 6px 0; }
+  .hook-h1 {
+    margin: 0; font-size: 112px; font-weight: 700; letter-spacing: -0.045em; line-height: 0.98;
+    color: #f4f4f5;
+  }
+  .hook-h1.accent { color: #f97316; }
+  .fault-chips {
+    display: flex; gap: 14px; margin-top: 38px;
+    font-family: "IBM Plex Mono", monospace; font-size: 14px;
+  }
+  .f-chip {
+    padding: 8px 16px; border: 1px solid rgba(239,68,68,0.45);
+    background: rgba(239,68,68,0.10); color: #fca5a5; border-radius: 5px;
+    letter-spacing: 0.06em;
+  }
+
+  /* Brand Reveal & Outro Editorial Lockup */
+  .brand-lockup-layer {
+    position: absolute; inset: 0; z-index: 26; pointer-events: none;
+    display: grid; grid-template-columns: 1.25fr 0.75fr; align-items: center;
+    padding: 0 150px; opacity: 0;
+  }
+  .bl-eyebrow {
+    font-family: "IBM Plex Mono", monospace; font-size: 16px; font-weight: 600;
+    color: #f97316; letter-spacing: 0.14em; margin-bottom: 18px;
+  }
+  .bl-title {
+    margin: 0 0 22px; font-size: 108px; font-weight: 700; letter-spacing: -0.045em;
+    line-height: 0.98; color: #f4f4f5;
+  }
+  .bl-desc {
+    font-size: 27px; color: #a1a1aa; line-height: 1.42; max-width: 780px; margin: 0 0 34px;
+  }
+  .bl-cmd {
+    display: inline-flex; align-items: center; gap: 12px; padding: 13px 22px;
+    border: 1px solid #2e2e36; background: rgba(17,17,20,0.92); border-radius: 6px;
+    font-family: "IBM Plex Mono", monospace; font-size: 18px; color: #f4f4f5;
+  }
+  .bl-metrics {
+    position: absolute; left: 150px; right: 150px; bottom: 86px;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border: 1px solid #24242b; background: rgba(13,13,16,0.88);
+  }
+  .bl-m {
+    padding: 22px 26px; border-right: 1px solid #24242b;
+  }
+  .bl-m:last-child { border-right: 0; }
+  .bl-m .v { font-family: "IBM Plex Mono", monospace; font-size: 28px; font-weight: 600; color: #f4f4f5; }
+  .bl-m .k { font-family: "IBM Plex Mono", monospace; font-size: 11.5px; color: #8a8a96; letter-spacing: 0.08em; margin-top: 5px; }
+
+  /* Floating Kinetic Feature Callout Pill (After Effects Style) */
+  .callout {
+    position: absolute; z-index: 30; left: 74px; bottom: 56px;
+    padding: 15px 22px; border-radius: 8px;
+    background: rgba(11, 11, 14, 0.92); border: 1px solid rgba(255,255,255,0.14);
+    border-left: 3.5px solid #f97316;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 22px 60px rgba(0,0,0,0.65);
+    opacity: 0; max-width: 660px;
+  }
+  .callout-k {
+    font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600;
+    letter-spacing: 0.14em; color: #f97316; text-transform: uppercase; margin-bottom: 5px;
+  }
+  .callout-v {
+    font-size: 22px; font-weight: 600; letter-spacing: -0.02em; color: #f4f4f5; line-height: 1.25;
+  }
+  .callout-s {
+    font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: #a1a1aa; margin-top: 5px;
+  }
+  .top-hud {
+    position: absolute; top: 30px; left: 48px; right: 48px; z-index: 32;
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: #71717a;
+    letter-spacing: 0.1em; opacity: 0.85;
+  }
+  .hud-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #f97316; margin-right: 8px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bg-3d" width="1920" height="1080"></canvas>
+
+  <div class="top-hud" id="top-hud">
+    <span><span class="hud-dot"></span>CORAUDIT // OPENMINION 0.1.25</span>
+    <span id="hud-tc">00:00:00</span>
+  </div>
+
+  <!-- ACT I: PROBLEM HOOK -->
+  <div class="kinetic-layer">
+    <div class="hook-wrap" id="hook-wrap">
+      <div class="hook-kicker" id="hook-kicker">CORTENSOR NETWORK // PRODUCTION REALITY</div>
+      <div class="hook-line-mask"><h1 class="hook-h1" id="hook-l1">DECENTRALIZED AI</h1></div>
+      <div class="hook-line-mask"><h1 class="hook-h1 accent" id="hook-l2">FAILS SILENTLY.</h1></div>
+      <div class="fault-chips" id="fault-chips">
+        <span class="f-chip">502 ROUTER_V4_CORRELATION_MISMATCH</span>
+        <span class="f-chip">200 EMPTY_PAYLOAD</span>
+        <span class="f-chip">POI MINER DRIFT</span>
+        <span class="f-chip">SILENT WRITE SIDE-EFFECTS</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACT I REVEAL & ACT VI OUTRO LOCKUP (3D Gyroscope renders on right half via #bg-3d!) -->
+  <div class="brand-lockup-layer" id="brand-lockup">
+    <div>
+      <div class="bl-eyebrow" id="bl-eyebrow">CORTENSOR HACKATHON #5 // OPENMINION 0.1 PYTHON SDK</div>
+      <h1 class="bl-title" id="bl-title">CorAudit</h1>
+      <p class="bl-desc" id="bl-desc">Autonomous Router Doctor, Proof-of-Inference Consensus Auditor, and Policy-Safe Diagnostics Console for Cortensor Builders.</p>
+      <div class="bl-cmd"><span style="color:#f97316;font-weight:700">$</span><span id="bl-cmd-text">pip install -e . &amp;&amp; coraudit web</span></div>
+    </div>
+    <div></div>
+    <div class="bl-metrics" id="bl-metrics">
+      <div class="bl-m"><div class="v">10 / 10</div><div class="k">OPENMINION BLOCKS VERIFIED</div></div>
+      <div class="bl-m"><div class="v">SHA-256</div><div class="k">DETERMINISTIC POI PROOFS</div></div>
+      <div class="bl-m"><div class="v">4 SDK FIXES</div><div class="k">OPENMINION BUGS + 2 PR PATCHES</div></div>
+      <div class="bl-m"><div class="v">1-CLICK</div><div class="k">HUMAN-IN-THE-LOOP POLICY GATE</div></div>
+    </div>
+  </div>
+
+  <!-- 3D PRODUCT STAGE FOR REAL 2X RETINA UI SCREENSHOTS -->
+  <div class="world-3d">
+    <div class="ui-rig" id="ui-rig">
+      <div class="bezel" id="bezel">
+        <img class="ui-layer" id="img-audit-done" src="snaps/snap_01_audit_done.png" />
+        <img class="ui-layer" id="img-policy-paused" src="snaps/snap_02_policy_paused.png" />
+        <img class="ui-layer" id="img-policy-allowed" src="snaps/snap_03_policy_allowed.png" />
+        <img class="ui-layer" id="img-poi-drift" src="snaps/snap_04_poi_drift.png" />
+        <img class="ui-layer" id="img-config-hazards" src="snaps/snap_05_config_hazards.png" />
+        <img class="ui-layer" id="img-config-patched" src="snaps/snap_06_config_patched.png" />
+        <img class="ui-layer" id="img-blocks-diff" src="snaps/snap_07_blocks_diff.png" />
+        <img class="ui-layer" id="img-cmd-palette" src="snaps/snap_08_cmd_palette.png" />
+        <img class="ui-layer" id="img-paper-mode" src="snaps/snap_09_paper_mode.png" />
+        <div class="wipe-blade" id="wipe-blade"></div>
+        <div class="sheen" id="sheen"></div>
+        <!-- Animated Presentation Cursor (1720x968 coordinate space) -->
+        <div class="cursor-wrap" id="cursor">
+          <div class="cursor-ring" id="cursor-ring"></div>
+          <svg class="cursor-svg" id="cursor-svg" viewBox="0 0 28 28">
+            <path d="M4 3 L4 23 L9.8 17.8 L14.2 26 L17.6 24.2 L13.1 16.1 L21 15.6 Z" fill="#ffffff" stroke="#09090b" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KINETIC FEATURE CALLOUT -->
+  <div class="callout" id="callout">
+    <div class="callout-k" id="c-k">01 · SERIAL CORTENSOR PROBES</div>
+    <div class="callout-v" id="c-v">Verifiable PoI Consensus &amp; Bounded Subagent</div>
+    <div class="callout-s" id="c-s">Zero correlation mismatch · SHA-256 evidence digest</div>
+  </div>
+
+  <div class="scan-flash" id="scan-flash"></div>
+  <div class="vignette"></div>
+</div>
+
+<script>
+// ==================== AFTER EFFECTS EASING CURVES ====================
+const clamp = (v, lo=0, hi=1) => Math.max(lo, Math.min(hi, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOutExpo = (x) => x >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp(x));
+const easeInOutCubic = (x) => { x = clamp(x); return x < 0.5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3) / 2; };
+const easeOutQuart = (x) => 1 - Math.pow(1 - clamp(x), 4);
+const segProg = (t, t0, t1) => clamp((t - t0) / Math.max(0.0001, t1 - t0));
+
+// ==================== REAL 3D MATHEMATICAL ENGINE (2D+3D Projection Canvas) ====================
+const canvas = document.getElementById('bg-3d');
+const ctx = canvas.getContext('2d');
+
+// Pre-build 3D architectural point-cloud lattice + 3 machined consensus rings
+const GRID_PTS = [];
+for (let gx = -9; gx <= 9; gx++) {
+  for (let gz = -7; gz <= 7; gz++) {
+    GRID_PTS.push([gx * 165, 290, gz * 165 + 420]);
+  }
+}
+
+function rot3D(x, y, z, rx, ry, rz) {
+  // Rotate X
+  let cy = Math.cos(rx), sy = Math.sin(rx);
+  let y1 = y * cy - z * sy, z1 = y * sy + z * cy;
+  // Rotate Y
+  let cx = Math.cos(ry), sx = Math.sin(ry);
+  let x2 = x * cx + z1 * sx, z2 = -x * sx + z1 * cx;
+  // Rotate Z
+  let cz = Math.cos(rz), sz = Math.sin(rz);
+  return [x2 * cz - y1 * sz, x2 * sz + y1 * cz, z2];
+}
+
+function draw3DBackdrop(t, gyroAlpha, gyroCx, gyroCy, gyroScale, lockBlend) {
+  ctx.clearRect(0, 0, 1920, 1080);
+
+  // Subtle architectural hairline floor grid drifting smoothly in Z
+  const fov = 980;
+  const zShift = (t * 48) % 165;
+  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  for (let i = 0; i < GRID_PTS.length; i++) {
+    const [gx, gy, gz0] = GRID_PTS[i];
+    const gz = gz0 - zShift + 520;
+    if (gz < 80) continue;
+    const sc = fov / gz;
+    const sx = 960 + gx * sc;
+    const sy = 540 + gy * sc;
+    if (sx < -20 || sx > 1940 || sy < -20 || sy > 1100) continue;
+    const a = clamp(1 - gz / 1850) * 0.22;
+    ctx.fillStyle = `rgba(212,212,216,${a.toFixed(3)})`;
+    ctx.fillRect(sx, sy, 2.2, 2.2);
+  }
+
+  // Subtle studio radial rim light behind the 3D object
+  if (gyroAlpha > 0.01) {
+    const grad = ctx.createRadialGradient(gyroCx, gyroCy, 20, gyroCx, gyroCy, 360 * gyroScale);
+    grad.addColorStop(0, `rgba(249,115,22,${(0.14 * gyroAlpha).toFixed(3)})`);
+    grad.addColorStop(0.45, `rgba(255,255,255,${(0.04 * gyroAlpha).toFixed(3)})`);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1920, 1080);
+
+    // Draw 3 TRUE 3D counter-rotating segmented consensus rings (Machined Torus Arcs)
+    ctx.save();
+    ctx.globalAlpha = gyroAlpha;
+    const ringConfigs = [
+      { r: 195, rx: lerp(0.85, 0, lockBlend) + (1 - lockBlend) * Math.sin(t * 0.9) * 0.35, ry: lerp(t * 1.15, 0, lockBlend), rz: lerp(t * 0.45, 0, lockBlend), arcs: [[0.0, 1.85], [2.45, 4.3], [4.9, 5.85]], col: '#f4f4f5', w: 9 },
+      { r: 148, rx: lerp(-0.75, 0, lockBlend) + (1 - lockBlend) * Math.cos(t * 1.1) * 0.4, ry: lerp(-t * 1.4, 0, lockBlend), rz: lerp(-t * 0.6, 0, lockBlend), arcs: [[0.4, 2.5], [3.3, 5.4]], col: '#a1a1aa', w: 6 },
+      { r: 238, rx: lerp(1.1, 0, lockBlend), ry: lerp(t * 0.65, 0, lockBlend), rz: lerp(t * 0.25, 0, lockBlend), arcs: [[0.2, 0.9], [1.7, 2.4], [3.2, 4.0], [4.8, 5.5]], col: '#52525b', w: 2.5 },
+    ];
+
+    for (const rc of ringConfigs) {
+      for (const [a0, a1] of rc.arcs) {
+        const steps = 28;
+        ctx.beginPath();
+        let started = false;
+        for (let s = 0; s <= steps; s++) {
+          const ang = lerp(a0, a1, s / steps);
+          const x = Math.cos(ang) * rc.r;
+          const y = Math.sin(ang) * rc.r;
+          const [rxp, ryp, rzp] = rot3D(x, y, 0, rc.rx, rc.ry, rc.rz);
+          const sc = (780 / (780 + rzp)) * gyroScale;
+          const px = gyroCx + rxp * sc;
+          const py = gyroCy + ryp * sc;
+          if (!started) { ctx.moveTo(px, py); started = true; }
+          else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = rc.col;
+        ctx.lineWidth = rc.w * gyroScale;
+        ctx.lineCap = 'butt';
+        ctx.stroke();
+      }
+    }
+
+    // Center machined 3D Verification Caliper / Checkmark
+    const chkPts = [[-56, 2, 0], [-14, 46, 0], [68, -50, 0]];
+    const chkRx = lerp(0.55, 0, lockBlend);
+    const chkRy = lerp(Math.sin(t * 1.3) * 0.7, 0, lockBlend);
+    ctx.beginPath();
+    chkPts.forEach(([cxp, cyp, czp], i) => {
+      const [rxp, ryp, rzp] = rot3D(cxp, cyp, czp, chkRx, chkRy, 0);
+      const sc = (780 / (780 + rzp)) * gyroScale;
+      const px = gyroCx + rxp * sc;
+      const py = gyroCy + ryp * sc;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 14 * gyroScale;
+    ctx.lineCap = 'square';
+    ctx.lineJoin = 'miter';
+    ctx.stroke();
+
+    // Orbiting Braun Signal-Orange Consensus Lock Node
+    const orbAng = lerp(t * 2.2, -0.78, lockBlend);
+    const [ox, oy, oz] = rot3D(Math.cos(orbAng) * 195, Math.sin(orbAng) * 195, 0, lerp(0.85, 0, lockBlend), lerp(t * 1.15, 0, lockBlend), 0);
+    const osc = (780 / (780 + oz)) * gyroScale;
+    const opx = gyroCx + ox * osc;
+    const opy = gyroCy + oy * osc;
+    ctx.beginPath();
+    ctx.arc(opx, opy, 17 * osc, 0, Math.PI * 2);
+    ctx.fillStyle = '#f97316';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(opx, opy, 28 * osc, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(249,115,22,0.45)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Precision outer frame bezel ticks when locked
+    if (lockBlend > 0.25) {
+      ctx.globalAlpha = gyroAlpha * clamp((lockBlend - 0.25) / 0.75);
+      const b = 250 * gyroScale;
+      ctx.strokeStyle = '#27272a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(gyroCx - b, gyroCy - b, b * 2, b * 2);
+    }
+    ctx.restore();
+  }
+}
+
+// ==================== SCENE ELEMENTS & CAMERA RIG ====================
+const elRig = document.getElementById('ui-rig');
+const elSheen = document.getElementById('sheen');
+const elBlade = document.getElementById('wipe-blade');
+const elCursor = document.getElementById('cursor');
+const elRing = document.getElementById('cursor-ring');
+const elCursorSvg = document.getElementById('cursor-svg');
+const elHook = document.getElementById('hook-wrap');
+const elLockup = document.getElementById('brand-lockup');
+const elCallout = document.getElementById('callout');
+const elFlash = document.getElementById('scan-flash');
+
+const LAYERS = {
+  auditDone: document.getElementById('img-audit-done'),
+  policyPaused: document.getElementById('img-policy-paused'),
+  policyAllowed: document.getElementById('img-policy-allowed'),
+  poiDrift: document.getElementById('img-poi-drift'),
+  configHazards: document.getElementById('img-config-hazards'),
+  configPatched: document.getElementById('img-config-patched'),
+  blocksDiff: document.getElementById('img-blocks-diff'),
+  cmdPalette: document.getElementById('img-cmd-palette'),
+  paperMode: document.getElementById('img-paper-mode'),
+};
+
+function hideAllLayers() {
+  for (const img of Object.values(LAYERS)) {
+    img.style.opacity = '0';
+    img.style.clipPath = 'none';
+    img.style.zIndex = '1';
+  }
+}
+
+function setCallout(visible, k, v, s, pIn = 1) {
+  if (!visible) { elCallout.style.opacity = '0'; return; }
+  const e = easeOutExpo(pIn);
+  elCallout.style.opacity = String(e);
+  elCallout.style.transform = `translateY(${lerp(24, 0, e).toFixed(1)}px)`;
+  document.getElementById('c-k').textContent = k;
+  document.getElementById('c-v').textContent = v;
+  document.getElementById('c-s').textContent = s;
+}
+
+function setCursor(show, x, y, clickT = -1) {
+  if (!show) { elCursor.style.opacity = '0'; return; }
+  elCursor.style.opacity = '1';
+  elCursor.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  if (clickT >= 0 && clickT < 0.45) {
+    const p = clickT / 0.45;
+    const dip = clickT < 0.14 ? lerp(1, 0.82, clickT / 0.14) : lerp(0.82, 1, clamp((clickT - 0.14) / 0.2));
+    elCursorSvg.style.transform = `scale(${dip.toFixed(3)})`;
+    elRing.style.opacity = String((1 - p) * 0.9);
+    elRing.style.transform = `scale(${lerp(0.25, 1.9, easeOutQuart(p)).toFixed(3)})`;
+  } else {
+    elCursorSvg.style.transform = 'scale(1)';
+    elRing.style.opacity = '0';
+  }
+}
+
+// Quadratic Bezier cursor path for organic human motion
+function bezier2(p0, p1, p2, t) {
+  const u = 1 - t;
+  return [
+    u*u*p0[0] + 2*u*t*p1[0] + t*t*p2[0],
+    u*u*p0[1] + 2*u*t*p1[1] + t*t*p2[1],
+  ];
+}
+
+// Exact Timeline (driven by window.TIMELINE passed from Python so audio & video match 100%!)
+window.TIMELINE = {
+  t1_reveal: 4.5,
+  t2_audit: 11.5,
+  t3_policy: 25.0,
+  t4_drift: 38.0,
+  t5_blocks: 51.0,
+  t6_outro: 66.5,
+  t_end: 76.0,
+};
+
+window.renderAt = function(t) {
+  const T = window.TIMELINE;
+  // Format HUD timecode
+  const mins = Math.floor(t / 60);
+  const secs = Math.floor(t % 60);
+  const frms = Math.floor((t % 1) * 30);
+  document.getElementById('hud-tc').textContent =
+    `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}:${String(frms).padStart(2,'0')}`;
+
+  // Defaults
+  elHook.style.opacity = '0';
+  elLockup.style.opacity = '0';
+  elRig.style.opacity = '0';
+  elBlade.style.opacity = '0';
+  elFlash.style.opacity = '0';
+  setCursor(false, 0, 0);
+  setCallout(false, '', '', '');
+  hideAllLayers();
+
+  // ================= ACT I-A: PROBLEM HOOK (0 -> t1_reveal) =================
+  if (t < T.t1_reveal) {
+    draw3DBackdrop(t, 0.32, 960, 540, 1.35, 0.0);
+    const outFade = 1 - segProg(t, T.t1_reveal - 0.35, T.t1_reveal);
+    elHook.style.opacity = String(outFade);
+    const p1 = easeOutExpo(segProg(t, 0.25, 1.05));
+    const p2 = easeOutExpo(segProg(t, 1.05, 1.85));
+    const pChips = easeOutExpo(segProg(t, 2.0, 2.8));
+    document.getElementById('hook-kicker').style.opacity = String(easeOutExpo(segProg(t, 0.05, 0.6)));
+    document.getElementById('hook-l1').style.transform = `translateY(${lerp(120, 0, p1).toFixed(1)}px)`;
+    document.getElementById('hook-l2').style.transform = `translateY(${lerp(120, 0, p2).toFixed(1)}px)`;
+    document.getElementById('fault-chips').style.opacity = String(pChips);
+    document.getElementById('fault-chips').style.transform = `translateY(${lerp(24, 0, pChips).toFixed(1)}px)`;
+    return;
+  }
+
+  // ================= ACT I-B: 3D GYROSCOPE LOCK & BRAND REVEAL (t1_reveal -> t2_audit) =================
+  if (t < T.t2_audit) {
+    const dt = t - T.t1_reveal;
+    const dur = T.t2_audit - T.t1_reveal;
+    const lock = easeOutExpo(segProg(dt, 0.15, 2.1));
+    const out = 1 - segProg(dt, dur - 0.45, dur);
+    const gScale = lerp(1.55, 0.92, lock);
+    const gCx = lerp(960, 1465, easeInOutCubic(segProg(dt, 0.0, 1.2)));
+    draw3DBackdrop(t, out, gCx, 468, gScale, lock);
+
+    // Subtle flash on impact
+    if (dt < 0.35) {
+      elFlash.style.opacity = String((1 - dt / 0.35) * 0.55);
+    }
+
+    document.getElementById('bl-eyebrow').textContent = 'CORTENSOR HACKATHON #5  //  OPENMINION 0.1.25 PYTHON SDK';
+    document.getElementById('bl-title').textContent = 'CorAudit';
+    document.getElementById('bl-desc').textContent = 'Autonomous Router Doctor, Proof-of-Inference Consensus Auditor, and Policy-Safe Diagnostics Console for Cortensor Builders.';
+    document.getElementById('bl-cmd-text').textContent = 'pip install -e . && coraudit web';
+    elLockup.style.opacity = String(easeOutExpo(segProg(dt, 0.35, 1.15)) * out);
+    elLockup.style.transform = `translateY(${lerp(26, 0, easeOutExpo(segProg(dt, 0.35, 1.15))).toFixed(1)}px)`;
+    return;
+  }
+
+  // ================= ACT II: 3D FLY-IN -> AUDIT CONSOLE MACRO PUSH-IN =================
+  if (t < T.t3_policy) {
+    const dt = t - T.t2_audit;
+    const dur = T.t3_policy - T.t2_audit;
+    draw3DBackdrop(t, 0.14, 960, 540, 1.6, 0.0);
+
+    elRig.style.opacity = String(easeOutExpo(segProg(dt, 0, 0.55)));
+    LAYERS.auditDone.style.opacity = '1';
+
+    // 3D Hero Camera Fly-in -> Macro Push-In on PoI LED Meter + Probes + Subagent!
+    const pFly = easeOutExpo(segProg(dt, 0, 2.2));
+    const pPush = easeInOutCubic(segProg(dt, 4.2, 6.4));
+    const pPan = easeInOutCubic(segProg(dt, 8.8, 11.0));
+
+    let rx = lerp(18, 5, pFly) - pPush * 3.5;
+    let ry = lerp(-20, -6, pFly) + pPush * 3.0;
+    let sc = lerp(0.82, 0.94, pFly) + pPush * 0.56 - pPan * 0.14;
+    let tx = lerp(0, 165, pPush) - pPan * 110;
+    let ty = lerp(0, 145, pPush) - pPan * 135;
+
+    elRig.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)}) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    elSheen.style.transform = `translateX(${lerp(-70, 95, dt / dur).toFixed(1)}%)`;
+
+    // Cursor glides to "Healthy Router Audit" preset & clicks at dt=2.4s
+    if (dt >= 1.0 && dt <= 4.3) {
+      const cp = easeInOutCubic(segProg(dt, 1.0, 2.35));
+      const [cx, cy] = bezier2([920, 560], [340, 440], [108, 258], cp);
+      setCursor(true, cx, cy, dt >= 2.35 ? dt - 2.35 : -1);
+    }
+
+    if (dt < 6.0) {
+      setCallout(true, '01 · SERIAL CORTENSOR PROBES', 'Zero Correlation Mismatch on Router v2', 'OpenMinion APIRuntime · 3 serial probes · X-Request-ID tracked', segProg(dt, 0.6, 1.3));
+    } else {
+      setCallout(true, '02 · POI CONSENSUS + SUBAGENT', 'PoI Score 1.00 + SHA-256 Digest', 'Isolated subagent::poi_analyst · Real-time SSE trace stream', segProg(dt, 6.0, 6.7));
+    }
+    return;
+  }
+
+  // ================= ACT III: ACTION POLICY GATE PAUSE & ALLOW ONCE =================
+  if (t < T.t4_drift) {
+    const dt = t - T.t3_policy;
+    const dur = T.t4_drift - T.t3_policy;
+    draw3DBackdrop(t, 0.12, 960, 540, 1.5, 0.0);
+    elRig.style.opacity = '1';
+
+    const clickAt = 6.2;
+    const isAllowed = dt >= clickAt + 0.18;
+    if (!isAllowed) {
+      LAYERS.policyPaused.style.opacity = '1';
+    } else {
+      LAYERS.policyPaused.style.opacity = '1';
+      LAYERS.policyAllowed.style.opacity = String(easeOutExpo(segProg(dt, clickAt + 0.18, clickAt + 0.55)));
+      LAYERS.policyAllowed.style.zIndex = '3';
+    }
+
+    // Macro Push-In tightly onto the orange Action Policy Bar & Allow Once button!
+    const pZoom = easeInOutCubic(segProg(dt, 0.4, 2.6));
+    const pBack = easeInOutCubic(segProg(dt, clickAt + 1.2, clickAt + 3.4));
+    const sc = lerp(0.95, 1.62, pZoom) - pBack * 0.62;
+    const tx = lerp(0, -180, pZoom) + pBack * 180;
+    const ty = lerp(0, 265, pZoom) - pBack * 265;
+    const rx = lerp(7, 2, pZoom) + pBack * 3;
+    const ry = lerp(10, 3, pZoom) - pBack * 5;
+    elRig.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)}) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    elSheen.style.transform = `translateX(${lerp(-65, 85, dt / dur).toFixed(1)}%)`;
+
+    // Cursor curves smoothly onto the green "Allow Once" button (1586, 174 in 1720x968)
+    if (dt >= 3.2 && dt <= 7.8) {
+      const cp = easeInOutCubic(segProg(dt, 3.2, clickAt));
+      const [cx, cy] = bezier2([1150, 480], [1420, 320], [1582, 175], cp);
+      setCursor(true, cx, cy, dt >= clickAt ? dt - clickAt : -1);
+    }
+
+    setCallout(
+      true,
+      isAllowed ? '03 · VERIFIED REPORT WRITTEN' : '03 · HUMAN-IN-THE-LOOP ACTION POLICY',
+      isAllowed ? 'Policy Approved Once — Turn Resumed' : 'Disk Writes Pause Mid-Turn for Confirmation',
+      isAllowed ? 'write_diagnostic_report -> aud-*.md persisted safely' : 'OpenMinion ActionPolicy · Zero silent side effects',
+      isAllowed ? segProg(dt, clickAt + 0.2, clickAt + 0.7) : segProg(dt, 0.4, 1.0)
+    );
+    return;
+  }
+
+  // ================= ACT IV: POI DRIFT -> CONFIG DOCTOR AUTO-PATCH =================
+  if (t < T.t5_blocks) {
+    const dt = t - T.t4_drift;
+    const dur = T.t5_blocks - T.t4_drift;
+    draw3DBackdrop(t, 0.14, 960, 540, 1.5, 0.0);
+    elRig.style.opacity = '1';
+
+    const switchCfgAt = 4.4;
+    const patchClickAt = 9.0;
+
+    if (dt < switchCfgAt) {
+      // PoI Miner Drift (Red 0.00 UNHEALTHY)
+      LAYERS.poiDrift.style.opacity = '1';
+      const pZ = easeInOutCubic(segProg(dt, 0.2, 2.2));
+      const sc = lerp(0.95, 1.58, pZ);
+      const tx = lerp(0, 220, pZ);
+      const ty = lerp(0, 260, pZ);
+      elRig.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)}) rotateX(${lerp(8, 2, pZ).toFixed(2)}deg) rotateY(${lerp(-10, -2, pZ).toFixed(2)}deg)`;
+      setCallout(true, '04 · POI MINER DRIFT DETECTED', 'Divergent Outputs Caught Instantly', 'PoI Score dropped to 0.00 (UNHEALTHY) · Alert logged', segProg(dt, 0.3, 0.9));
+    } else {
+      // Config Doctor -> Scanline Wipe from 7 Hazards to 0 Hazards!
+      const cdt = dt - switchCfgAt;
+      const pWipe = easeInOutCubic(segProg(dt, patchClickAt + 0.15, patchClickAt + 0.95));
+      LAYERS.configHazards.style.opacity = '1';
+      LAYERS.configHazards.style.zIndex = '2';
+      if (pWipe > 0) {
+        LAYERS.configPatched.style.opacity = '1';
+        LAYERS.configPatched.style.zIndex = '4';
+        LAYERS.configPatched.style.clipPath = `inset(0 ${((1 - pWipe) * 100).toFixed(2)}% 0 0)`;
+        if (pWipe < 0.99) {
+          elBlade.style.opacity = '1';
+          elBlade.style.left = `${(pWipe * 100).toFixed(2)}%`;
+        }
+      }
+      const pZ = easeOutExpo(segProg(cdt, 0, 1.2));
+      const sc = lerp(0.90, 1.04, pZ) + easeInOutCubic(segProg(cdt, 1.4, 3.8)) * 0.18;
+      const rx = lerp(10, 3, pZ);
+      const ry = lerp(12, -4, easeInOutCubic(segProg(cdt, 0, 6.0)));
+      elRig.style.transform = `translate3d(0px, 16px, 0) scale(${sc.toFixed(4)}) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+
+      // Cursor clicks orange "Apply Safe Remediation Patch" button (~590, 488)
+      if (dt >= patchClickAt - 1.8 && dt <= patchClickAt + 0.8) {
+        const cp = easeInOutCubic(segProg(dt, patchClickAt - 1.8, patchClickAt));
+        const [cx, cy] = bezier2([1220, 360], [880, 560], [595, 488], cp);
+        setCursor(true, cx, cy, dt >= patchClickAt ? dt - patchClickAt : -1);
+      }
+
+      setCallout(
+        true,
+        pWipe > 0.5 ? '05 · SAFE REMEDIATION APPLIED' : '05 · CONFIG DOCTOR LINTER',
+        pWipe > 0.5 ? '0 Critical Cortensor Hazards Remaining' : '7 Cortensor Adapter Traps Flagged',
+        pWipe > 0.5 ? 'Double /chat/completions & zero-attempt crash auto-fixed' : 'Catches OM-BUG-02, OM-BUG-03 & parallel session contention',
+        pWipe > 0.5 ? segProg(pWipe, 0.5, 1.0) : segProg(cdt, 0.2, 0.8)
+      );
+    }
+    elSheen.style.transform = `translateX(${lerp(-70, 90, dt / dur).toFixed(1)}%)`;
+    return;
+  }
+
+  // ================= ACT V: 10/10 BLOCKS + UNIFIED DIFF + CTRL+K + SWISS PAPER =================
+  if (t < T.t6_outro) {
+    const dt = t - T.t5_blocks;
+    const dur = T.t6_outro - T.t5_blocks;
+    draw3DBackdrop(t, 0.14, 960, 540, 1.5, 0.0);
+    elRig.style.opacity = '1';
+
+    const cmdAt = 9.2;
+    const paperAt = 11.4;
+
+    if (dt < cmdAt) {
+      LAYERS.blocksDiff.style.opacity = '1';
+      // Wide establish on 10/10 CI matrix -> Macro zoom into green/red Unified Diff Patch!
+      const pIntro = easeOutExpo(segProg(dt, 0, 1.4));
+      const pDiffZoom = easeInOutCubic(segProg(dt, 3.6, 5.8));
+      const sc = lerp(0.90, 0.98, pIntro) + pDiffZoom * 0.62;
+      const tx = lerp(0, -240, pDiffZoom);
+      const ty = lerp(0, -245, pDiffZoom);
+      const rx = lerp(9, 4, pIntro) - pDiffZoom * 2.5;
+      const ry = lerp(-10, 4, pDiffZoom);
+      elRig.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)}) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+
+      setCallout(
+        true,
+        dt < 4.5 ? '06 · 10 / 10 OPENMINION BLOCKS' : '07 · 4 UPSTREAM SDK FIXES',
+        dt < 4.5 ? 'Every OpenMinion 0.1 Block Verified Live' : 'Verified Unified Fix Patches Ready for PR',
+        dt < 4.5 ? 'Execution · Models · Tools · Policy · Sessions · Memory · Skills · Tasks · Delegation · Diagnostics' : 'OM-BUG-01..04 reproduced · git apply --check exit 0',
+        dt < 4.5 ? segProg(dt, 0.3, 0.9) : segProg(dt, 4.5, 5.1)
+      );
+    } else if (dt < paperAt) {
+      // Snappy Ctrl+K Command Palette pop!
+      const cdt = dt - cmdAt;
+      LAYERS.cmdPalette.style.opacity = '1';
+      const pop = easeOutExpo(segProg(cdt, 0, 0.45));
+      const sc = lerp(0.94, 1.02, pop);
+      elRig.style.transform = `translate3d(0px, 0px, 0) scale(${sc.toFixed(4)}) rotateX(3deg) rotateY(-3deg)`;
+      setCallout(true, '08 · KEYBOARD-FIRST CRAFT', 'Instant Ctrl+K Command Palette', 'Zero clutter · Linear-grade developer ergonomics', segProg(cdt, 0.1, 0.5));
+    } else {
+      // Razor-sharp scanline wipe into Swiss Paper Daylight Mode!
+      const pdt = dt - paperAt;
+      const pWipe = easeInOutCubic(segProg(pdt, 0.0, 0.85));
+      LAYERS.cmdPalette.style.opacity = '1';
+      LAYERS.cmdPalette.style.zIndex = '2';
+      LAYERS.paperMode.style.opacity = '1';
+      LAYERS.paperMode.style.zIndex = '4';
+      LAYERS.paperMode.style.clipPath = `inset(0 ${((1 - pWipe) * 100).toFixed(2)}% 0 0)`;
+      if (pWipe > 0 && pWipe < 0.99) {
+        elBlade.style.opacity = '1';
+        elBlade.style.left = `${(pWipe * 100).toFixed(2)}%`;
+      }
+      const sc = lerp(0.96, 1.01, easeOutQuart(segProg(pdt, 0, 3.0)));
+      elRig.style.transform = `translate3d(0px, 0px, 0) scale(${sc.toFixed(4)}) rotateX(4deg) rotateY(${lerp(-6, 5, segProg(pdt, 0, 3.5)).toFixed(2)}deg)`;
+      setCallout(true, '09 · LEDGER, MEMORY & SWISS PAPER', 'SQLite Audit Trail + SophiaGraph MemoryBundle', 'Portable JSON export · Verified SKILL.md bundles · Dark / Paper themes', segProg(pdt, 0.4, 1.0));
+    }
+    elSheen.style.transform = `translateX(${lerp(-60, 95, dt / dur).toFixed(1)}%)`;
+    return;
+  }
+
+  // ================= ACT VI: 3D GYROSCOPE CLIMAX & OUTRO LOCKUP =================
+  {
+    const dt = t - T.t6_outro;
+    const dur = T.t_end - T.t6_outro;
+    const lock = easeOutExpo(segProg(dt, 0.1, 1.8));
+    const fadeOut = 1 - segProg(dt, dur - 0.7, dur);
+    draw3DBackdrop(t, fadeOut, 1465, 468, lerp(1.25, 0.92, lock), lock);
+
+    if (dt < 0.32) {
+      elFlash.style.opacity = String((1 - dt / 0.32) * 0.48);
+    }
+
+    document.getElementById('bl-eyebrow').textContent = 'OPEN SOURCE (MIT)  //  TRY IN 60 SECONDS';
+    document.getElementById('bl-title').textContent = 'Verify Every Inference.';
+    document.getElementById('bl-desc').textContent = 'github.com/WicakMEN/coraudit  —  Verifiable, policy-safe diagnostics for every Cortensor & OpenMinion 0.1 builder.';
+    document.getElementById('bl-cmd-text').textContent = 'coraudit selftest && coraudit web';
+    elLockup.style.opacity = String(easeOutExpo(segProg(dt, 0.25, 1.0)) * fadeOut);
+    elLockup.style.transform = `translateY(${lerp(24, 0, easeOutExpo(segProg(dt, 0.25, 1.0))).toFixed(1)}px)`;
+  }
+};
+</script>
+</body>
+</html>
