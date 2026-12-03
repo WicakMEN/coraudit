@@ -67,6 +67,7 @@ def test_web_workbench_endpoints(tmp_path: Path) -> None:
             "sim_fault_mode": "healthy",
             "write_report": True,
             "approval_decision": "allow_once",
+            "approval_mode": "allow_once",
         },
     )
     assert audit.status_code == 200
@@ -74,3 +75,34 @@ def test_web_workbench_endpoints(tmp_path: Path) -> None:
     assert payload["verdict"]["status"] == "healthy"
     assert payload["poi_report"]["agreement_score"] == 1.0
     assert payload["report_path"] is not None
+
+    # Full services: Reports, MemoryBundle export, Config Doctor & Remediation
+    reports = client.get("/api/reports").json()["reports"]
+    assert len(reports) >= 1
+    rep_content = client.get(f"/api/reports/{reports[0]['filename']}").json()
+    assert "CorAudit Diagnostic Report" in rep_content["content"]
+
+    mem_export = client.get("/api/memory/export")
+    assert mem_export.status_code == 200
+    assert "memory_bundle.v1" in mem_export.text
+
+    broken_cfg = """
+    {
+      "action_policy": {"mode": "bypass"},
+      "providers": {
+        "cortensor": {
+          "base_url": "https://api.cortensor.app/v1/chat/completions",
+          "empty_result_max_attempts": 0,
+          "session_parallel_requests": 4
+        }
+      }
+    }
+    """
+    inspected = client.post("/api/config/inspect", json={"config_text": broken_cfg}).json()
+    assert inspected["healthy"] is False
+    assert len(inspected["hazards"]) >= 4
+
+    remediated = client.post("/api/config/remediate", json={"config_text": broken_cfg}).json()
+    assert remediated["ok"] is True
+    assert remediated["patches_applied"] >= 4
+    assert remediated["remaining_hazards"] == 0

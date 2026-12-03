@@ -131,6 +131,7 @@ class CorAuditCoordinator:
         session_id: str | None = None,
         write_report: bool = False,
         approval_decision: Literal["allow_once", "deny"] = "allow_once",
+        interactive_approval_resolver: Callable[[str, dict[str, Any], str], Literal["allow_once", "deny"]] | None = None,
         timeout_seconds: float = 90.0,
         on_event: Callable[[dict[str, Any]], None] | None = None,
     ) -> AuditExecutionResult:
@@ -285,11 +286,16 @@ class CorAuditCoordinator:
             )
 
             def _approval_cb(tool_name: str, args: dict[str, Any], approval_id: str) -> bool:
-                approved = approval_decision == "allow_once"
+                decision = (
+                    interactive_approval_resolver(tool_name, args, approval_id)
+                    if interactive_approval_resolver is not None
+                    else approval_decision
+                )
+                approved = decision == "allow_once"
                 event_rec = {
                     "approval_id": approval_id,
                     "tool_name": tool_name,
-                    "decision": approval_decision,
+                    "decision": decision,
                     "approved": approved,
                     "args_keys": sorted(args.keys()),
                 }

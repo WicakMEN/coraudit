@@ -1,3 +1,5 @@
+![CorAudit — Cortensor Router Doctor & OpenMinion 0.1 Control Center](./docs/coraudit-cover.png)
+
 # CorAudit — Cortensor Router/Portal Doctor & OpenMinion 0.1 Diagnostic Workbench
 
 > Built for **Cortensor Hackathon #5** (OpenMinion 0.1 Python SDK Builder Round)
