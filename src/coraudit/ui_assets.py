@@ -1,592 +1,1072 @@
-"""CorAudit Live Ops Workbench UI: modern animated control center for Cortensor & OpenMinion 0.1."""
+"""CorAudit Precision Observability Console: Linear/Axiom-inspired app shell with zero AI clichés."""
 
 from __future__ import annotations
+
+CORAUDIT_LOGO_SVG = """<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="var(--logo-bg)" stroke="var(--line-strong)" stroke-width="2"/>
+  <path d="M32 12 A20 20 0 0 1 50.6 24.8" stroke="var(--fg)" stroke-width="3.4" stroke-linecap="square"/>
+  <path d="M49.3 42 A20 20 0 0 1 22.8 49.8" stroke="var(--fg)" stroke-width="3.4" stroke-linecap="square"/>
+  <path d="M14.7 42 A20 20 0 0 1 24.5 13.5" stroke="var(--fg-muted)" stroke-width="3.4" stroke-linecap="square"/>
+  <line x1="32" y1="7" x2="32" y2="11" stroke="var(--fg-dim)" stroke-width="1.8"/>
+  <line x1="53" y1="32" x2="57" y2="32" stroke="var(--fg-dim)" stroke-width="1.8"/>
+  <line x1="32" y1="53" x2="32" y2="57" stroke="var(--fg-dim)" stroke-width="1.8"/>
+  <line x1="7" y1="32" x2="11" y2="32" stroke="var(--fg-dim)" stroke-width="1.8"/>
+  <path d="M24 32 L30 38 L42 24" stroke="var(--fg)" stroke-width="3.4" stroke-linecap="square" stroke-linejoin="miter"/>
+  <circle cx="48" cy="18" r="4.2" fill="var(--accent)"/>
+</svg>"""
 
 WORKBENCH_HTML = r"""<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>CorAudit — Cortensor Router Doctor & OpenMinion 0.1 Control Center</title>
+<title>CorAudit — Cortensor Diagnostics &amp; OpenMinion 0.1 Console</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='%230D0D10' stroke='%2327272A' stroke-width='2'/%3E%3Cpath d='M32 12 A20 20 0 0 1 50.6 24.8' stroke='%23F4F4F5' stroke-width='3.4'/%3E%3Cpath d='M49.3 42 A20 20 0 0 1 22.8 49.8' stroke='%23F4F4F5' stroke-width='3.4'/%3E%3Cpath d='M24 32 L30 38 L42 24' stroke='%23F4F4F5' stroke-width='3.4'/%3E%3Ccircle cx='48' cy='18' r='4.2' fill='%23F97316'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --bg: #050811;
-    --bg-elev: rgba(13, 20, 36, 0.84);
-    --panel: rgba(15, 23, 42, 0.86);
-    --panel-2: rgba(22, 33, 58, 0.78);
-    --panel-solid: #0f172a;
-    --border: rgba(125, 211, 252, 0.16);
-    --border-strong: rgba(56, 189, 248, 0.42);
-    --text: #edf2ff;
-    --muted: #8fa3c4;
-    --cyan: #38bdf8;
-    --indigo: #818cf8;
-    --emerald: #10b981;
-    --amber: #f59e0b;
-    --rose: #fb7185;
-    --violet: #c084fc;
-    --code-bg: #04070f;
-    --shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+    --bg: #09090b;
+    --rail: #0c0c0f;
+    --surface: #111114;
+    --surface-2: #16161a;
+    --hover: #1b1b20;
+    --line: #222227;
+    --line-strong: #32323a;
+    --fg: #f4f4f5;
+    --fg-soft: #d4d4d8;
+    --fg-muted: #8a8a96;
+    --fg-dim: #5c5c66;
+    --accent: #f97316;
+    --accent-soft: rgba(249, 115, 22, 0.12);
+    --ok: #22c55e;
+    --ok-soft: rgba(34, 197, 94, 0.11);
+    --warn: #eab308;
+    --warn-soft: rgba(234, 179, 8, 0.12);
+    --err: #ef4444;
+    --err-soft: rgba(239, 68, 68, 0.12);
+    --cta-bg: #f4f4f5;
+    --cta-fg: #09090b;
+    --logo-bg: #111114;
+    --code-bg: #08080a;
+    --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
   }
   [data-theme="light"] {
-    --bg: #f3f7fc;
-    --bg-elev: rgba(255, 255, 255, 0.92);
-    --panel: rgba(255, 255, 255, 0.94);
-    --panel-2: #f1f5fb;
-    --panel-solid: #ffffff;
-    --border: rgba(15, 23, 42, 0.11);
-    --border-strong: rgba(2, 132, 199, 0.42);
-    --text: #0f172a;
-    --muted: #52637d;
-    --cyan: #0284c7;
-    --indigo: #4f46e5;
-    --emerald: #059669;
-    --amber: #d97706;
-    --rose: #e11d48;
-    --violet: #7c3aed;
-    --code-bg: #0f172a;
-    --shadow: 0 12px 34px rgba(15, 23, 42, 0.08);
+    --bg: #fafafa;
+    --rail: #f4f4f5;
+    --surface: #ffffff;
+    --surface-2: #f4f4f5;
+    --hover: #ebebee;
+    --line: #e4e4e7;
+    --line-strong: #d1d1d6;
+    --fg: #111113;
+    --fg-soft: #27272a;
+    --fg-muted: #62626d;
+    --fg-dim: #9a9aa6;
+    --accent: #ea580c;
+    --accent-soft: rgba(234, 88, 12, 0.10);
+    --ok: #15803d;
+    --ok-soft: rgba(21, 128, 61, 0.10);
+    --warn: #b45309;
+    --warn-soft: rgba(180, 83, 9, 0.10);
+    --err: #dc2626;
+    --err-soft: rgba(220, 38, 38, 0.10);
+    --cta-bg: #111113;
+    --cta-fg: #fafafa;
+    --logo-bg: #ffffff;
+    --code-bg: #121215;
   }
+
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
+  html, body { height: 100%; margin: 0; padding: 0; }
   body {
-    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--sans);
     background: var(--bg);
-    color: var(--text);
+    color: var(--fg);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  /* Precision 2-Column Full-Bleed App Shell */
+  .shell {
+    display: grid;
+    grid-template-columns: 244px 1fr;
     min-height: 100vh;
-    overflow-x: hidden;
-    transition: background .25s ease, color .25s ease;
   }
-  /* Subtle animated aurora ambient backdrop */
-  .aurora {
-    position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
-  }
-  .aurora::before, .aurora::after {
-    content: ""; position: absolute; width: 620px; height: 620px; border-radius: 50%;
-    filter: blur(110px); opacity: 0.22; animation: drift 18s ease-in-out infinite alternate;
-  }
-  .aurora::before { background: radial-gradient(circle, #38bdf8, transparent 70%); top: -180px; left: -120px; }
-  .aurora::after { background: radial-gradient(circle, #a855f7, transparent 70%); top: -120px; right: -140px; animation-delay: -9s; }
-  [data-theme="light"] .aurora::before, [data-theme="light"] .aurora::after { opacity: 0.14; }
-  @keyframes drift {
-    0% { transform: translate(0, 0) scale(1); }
-    100% { transform: translate(48px, 36px) scale(1.12); }
-  }
-  @keyframes pulseGlow {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(56,189,248,0.45); }
-    50% { box-shadow: 0 0 0 10px rgba(56,189,248,0); }
-  }
-  @keyframes fadeSlideUp {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  @keyframes dashFlow {
-    to { stroke-dashoffset: -28; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .aurora::before, .aurora::after, .flow-line, .pulse-dot { animation: none !important; }
+  @media (max-width: 960px) {
+    .shell { grid-template-columns: 1fr; }
+    .rail { display: none; }
   }
 
-  .wrap { position: relative; z-index: 1; max-width: 1340px; margin: 0 auto; padding: 18px 24px 64px; }
+  /* Left Navigation Rail */
+  .rail {
+    background: var(--rail);
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  .rail-brand {
+    height: 52px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand-lockup {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-mark { width: 26px; height: 26px; flex-shrink: 0; }
+  .brand-name {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--fg);
+  }
+  .brand-ver {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--fg-muted);
+    padding: 1px 5px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--surface);
+  }
+  .rail-section {
+    padding: 14px 10px 6px;
+  }
+  .rail-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--fg-dim);
+    padding: 0 8px 6px;
+  }
+  .nav-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 9px;
+    margin-bottom: 2px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--fg-muted);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: background .12s ease, color .12s ease;
+    position: relative;
+  }
+  .nav-item:hover { background: var(--hover); color: var(--fg); }
+  .nav-item.active {
+    background: var(--surface-2);
+    border-color: var(--line);
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .nav-item.active::before {
+    content: "";
+    position: absolute;
+    left: -1px;
+    top: 6px;
+    bottom: 6px;
+    width: 2px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+  .nav-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .nav-left svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 1.7; fill: none; flex-shrink: 0; }
+  .nav-meta {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--fg-dim);
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+  }
+  .preset-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .dot-ok { background: var(--ok); }
+  .dot-warn { background: var(--warn); }
+  .dot-err { background: var(--err); }
+  .dot-accent { background: var(--accent); }
+  .dot-muted { background: var(--fg-dim); }
 
-  /* Top Navigation Bar */
-  .topbar {
-    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
-    padding: 14px 18px; border-radius: 18px; background: var(--bg-elev);
-    border: 1px solid var(--border); backdrop-filter: blur(16px); box-shadow: var(--shadow);
-    margin-bottom: 16px;
+  .rail-footer {
+    margin-top: auto;
+    padding: 12px 14px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .logo-badge {
-    width: 42px; height: 42px; border-radius: 12px; position: relative;
-    background: linear-gradient(135deg, #38bdf8 0%, #6366f1 55%, #c084fc 100%);
-    display: grid; place-items: center; font-weight: 900; color: #050811; font-size: 16px;
-    letter-spacing: -0.04em; box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
+  .status-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--fg-muted);
   }
-  .brand h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
-  .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
-  .top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .pill {
-    display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600;
-    padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border);
-    background: var(--panel-2); color: var(--text);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  .status-left { display: flex; align-items: center; gap: 7px; }
+  .rail-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .mini-btn {
+    padding: 6px 8px;
+    border-radius: 5px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--fg-muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: border-color .12s, color .12s;
   }
-  .pill.live { border-color: rgba(16,185,129,0.4); color: var(--emerald); background: rgba(16,185,129,0.1); }
-  .pill.accent { border-color: rgba(56,189,248,0.4); color: var(--cyan); background: rgba(56,189,248,0.1); }
-  .pill.violet { border-color: rgba(192,132,252,0.4); color: var(--violet); background: rgba(192,132,252,0.1); }
-  .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); animation: pulseGlow 2.2s infinite; }
-  .icon-btn {
-    padding: 7px 12px; border-radius: 10px; border: 1px solid var(--border);
-    background: var(--panel-2); color: var(--text); font-size: 12px; font-weight: 600;
-    cursor: pointer; transition: all .15s ease;
-  }
-  .icon-btn:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+  .mini-btn:hover { border-color: var(--line-strong); color: var(--fg); }
 
-  /* Quick Explainer & 1-Click Scenario Bar */
-  .hero-strip {
-    display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; margin-bottom: 16px;
-    padding: 18px 20px; border-radius: 18px; background: var(--panel);
-    border: 1px solid var(--border); backdrop-filter: blur(14px); box-shadow: var(--shadow);
-    animation: fadeSlideUp .35s ease;
-  }
-  @media (max-width: 980px) { .hero-strip { grid-template-columns: 1fr; } }
-  .hero-title { margin: 0 0 6px; font-size: 21px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.2; }
-  .hero-title span {
-    background: linear-gradient(90deg, #38bdf8, #818cf8, #c084fc);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-  }
-  .hero-sub { margin: 0 0 12px; font-size: 13px; color: var(--muted); line-height: 1.5; }
-  .step-pills { display: flex; gap: 8px; flex-wrap: wrap; }
-  .step-pill {
-    font-size: 11.5px; padding: 5px 10px; border-radius: 8px; background: var(--panel-2);
-    border: 1px solid var(--border); color: var(--text);
-  }
-  .step-pill b { color: var(--cyan); }
-  .presets-box { display: flex; flex-direction: column; justify-content: center; }
-  .presets-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cyan); font-weight: 700; margin-bottom: 8px; }
-  .preset-grid { display: flex; flex-wrap: wrap; gap: 8px; }
-  .preset-btn {
-    padding: 8px 12px; border-radius: 11px; border: 1px solid var(--border);
-    background: var(--panel-2); color: var(--text); font-size: 12px; font-weight: 700;
-    cursor: pointer; transition: all .15s ease; display: inline-flex; align-items: center; gap: 6px;
-  }
-  .preset-btn:hover { border-color: var(--cyan); background: rgba(56,189,248,0.14); transform: translateY(-1px); }
-  .preset-btn.primary { background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(99,102,241,0.24)); border-color: var(--border-strong); }
-  .preset-btn.warn:hover { border-color: var(--amber); background: rgba(245,158,11,0.15); }
-  .preset-btn.violet:hover { border-color: var(--violet); background: rgba(192,132,252,0.16); }
+  /* Right Main Workspace */
+  .main { display: flex; flex-direction: column; min-width: 0; }
 
-  /* Tabs */
-  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-  .tab-btn {
-    padding: 10px 16px; border-radius: 12px; border: 1px solid var(--border);
-    background: var(--panel); color: var(--muted); font-size: 13px; font-weight: 700;
-    cursor: pointer; transition: all .15s ease; display: inline-flex; align-items: center; gap: 8px;
+  /* Precision Top Header (52px) */
+  .header {
+    height: 52px;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
   }
-  .tab-btn:hover { color: var(--text); border-color: var(--border-strong); }
-  .tab-btn.active {
-    background: linear-gradient(135deg, rgba(56,189,248,0.2), rgba(129,140,248,0.2));
-    color: var(--text); border-color: var(--cyan); box-shadow: 0 6px 20px rgba(56,189,248,0.15);
+  .crumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
   }
-  .tab-count {
-    font-size: 10.5px; padding: 2px 7px; border-radius: 999px; background: var(--panel-2);
-    font-family: ui-monospace, monospace; color: var(--cyan);
-  }
-  .tab-panel { display: none; animation: fadeSlideUp .24s ease; }
-  .tab-panel.active { display: block; }
+  .crumb-dim { color: var(--fg-dim); font-weight: 400; }
 
-  /* Pipeline Visualizer */
-  .pipeline-card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
-    padding: 14px 18px; margin-bottom: 16px; box-shadow: var(--shadow); overflow-x: auto;
+  /* Compact Inline 6-Stage Pipeline Stepper */
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    padding: 2px 0;
   }
-  .pipeline-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-  .pipeline-head span { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cyan); }
-  .pipeline-nodes { display: grid; grid-template-columns: repeat(6, minmax(145px, 1fr)); gap: 10px; position: relative; }
-  .p-node {
-    padding: 11px 12px; border-radius: 13px; background: var(--panel-2); border: 1px solid var(--border);
-    transition: all .25s ease; position: relative;
+  .step-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--fg-muted);
+    white-space: nowrap;
+    transition: all .18s ease;
   }
-  .p-node .p-tag { font-size: 10px; font-family: ui-monospace, monospace; color: var(--muted); text-transform: uppercase; }
-  .p-node .p-name { font-size: 12.5px; font-weight: 700; margin-top: 3px; }
-  .p-node .p-state { font-size: 11px; margin-top: 4px; color: var(--muted); }
-  .p-node.running { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(56,189,248,0.22); background: rgba(56,189,248,0.1); }
-  .p-node.running .p-state { color: var(--cyan); font-weight: 700; }
-  .p-node.done { border-color: rgba(16,185,129,0.55); background: rgba(16,185,129,0.1); }
-  .p-node.done .p-state { color: var(--emerald); font-weight: 700; }
-  .p-node.waiting { border-color: var(--amber); background: rgba(245,158,11,0.14); animation: pulseGlow 1.6s infinite; }
-  .p-node.waiting .p-state { color: var(--amber); font-weight: 700; }
-  .p-node.warn { border-color: var(--rose); background: rgba(251,113,133,0.12); }
-  .p-node.warn .p-state { color: var(--rose); font-weight: 700; }
+  .step-chip .s-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--fg-dim); }
+  .step-chip.running { border-color: var(--accent); color: var(--fg); background: var(--accent-soft); }
+  .step-chip.running .s-dot { background: var(--accent); animation: blink 1s infinite; }
+  .step-chip.done { border-color: rgba(34,197,94,0.35); color: var(--fg-soft); }
+  .step-chip.done .s-dot { background: var(--ok); }
+  .step-chip.waiting { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .step-chip.waiting .s-dot { background: var(--accent); animation: blink .8s infinite; }
+  .step-chip.warn { border-color: rgba(239,68,68,0.45); color: var(--err); background: var(--err-soft); }
+  .step-chip.warn .s-dot { background: var(--err); }
+  .step-sep { color: var(--fg-dim); font-family: var(--mono); font-size: 10px; }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 
-  /* Grid & Cards */
-  .grid-main { display: grid; grid-template-columns: 370px 1fr; gap: 16px; }
-  @media (max-width: 980px) { .grid-main { grid-template-columns: 1fr; } }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
-  .card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
-    padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow); backdrop-filter: blur(12px);
-  }
-  .card h2 {
-    margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em;
-    color: var(--cyan); display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  }
-  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 10px 0 5px; }
-  input, select, textarea {
-    width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
-    background: var(--panel-2); color: var(--text); font-size: 13px; outline: none;
-    transition: border-color .15s ease;
-  }
-  input:focus, select:focus, textarea:focus { border-color: var(--cyan); }
-  textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.45; resize: vertical; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .header-cta { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+  /* Crisp Monochrome Buttons */
   .btn {
-    width: 100%; margin-top: 12px; padding: 11px 14px; border-radius: 12px; border: 0;
-    font-weight: 800; font-size: 13px; cursor: pointer; transition: all .15s ease;
-    background: linear-gradient(135deg, #38bdf8, #6366f1); color: #050811;
-    box-shadow: 0 8px 24px rgba(56,189,248,0.24);
+    padding: 7px 13px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: opacity .12s ease, border-color .12s ease, background .12s ease;
   }
-  .btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
-  .btn:disabled { opacity: 0.55; cursor: wait; transform: none; }
-  .btn.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); box-shadow: none; }
-  .btn.secondary:hover { border-color: var(--cyan); }
-  .btn.emerald { background: linear-gradient(135deg, #10b981, #059669); color: #fff; box-shadow: 0 8px 20px rgba(16,185,129,0.28); }
-  .btn.rose { background: linear-gradient(135deg, #f43f5e, #e11d48); color: #fff; box-shadow: 0 8px 20px rgba(244,63,94,0.28); }
-  .btn.sm { width: auto; margin-top: 0; padding: 6px 11px; font-size: 11.5px; border-radius: 9px; }
+  .btn-primary { background: var(--cta-bg); color: var(--cta-fg); }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-primary:disabled { opacity: 0.45; cursor: wait; }
+  .btn-outline { background: var(--surface); color: var(--fg); border-color: var(--line-strong); }
+  .btn-outline:hover { background: var(--hover); }
+  .btn-accent { background: var(--accent); color: #09090b; font-weight: 700; }
+  .btn-accent:hover { opacity: 0.9; }
+  .btn-ok { background: var(--ok); color: #052e16; font-weight: 700; }
+  .btn-err { background: transparent; color: var(--err); border-color: rgba(239,68,68,0.45); }
+  .btn-err:hover { background: var(--err-soft); }
+  .btn-sm { padding: 4px 9px; font-size: 11.5px; border-radius: 5px; }
 
-  /* Interactive Policy Approval Gate Banner */
-  .approval-gate {
-    display: none; padding: 16px 18px; border-radius: 16px; margin-bottom: 16px;
-    background: linear-gradient(135deg, rgba(245,158,11,0.16), rgba(244,63,94,0.1));
-    border: 2px solid var(--amber); box-shadow: 0 0 32px rgba(245,158,11,0.24);
-    animation: fadeSlideUp .22s ease;
-  }
-  .approval-gate.show { display: block; }
-  .approval-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .approval-actions { display: flex; gap: 10px; margin-top: 12px; }
+  /* Views */
+  .view { display: none; }
+  .view.active { display: block; animation: fadeIn .16s ease; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
-  /* Gauge & Telemetry */
-  .telemetry-top { display: grid; grid-template-columns: 165px 1fr; gap: 16px; align-items: center; margin-bottom: 14px; }
-  @media (max-width: 680px) { .telemetry-top { grid-template-columns: 1fr; } }
-  .gauge-wrap { display: grid; place-items: center; position: relative; }
-  .gauge-center { position: absolute; text-align: center; }
-  .gauge-score { font-size: 28px; font-weight: 900; font-family: ui-monospace, monospace; letter-spacing: -0.04em; }
-  .gauge-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-  .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  @media (max-width: 680px) { .metrics-grid { grid-template-columns: repeat(2, 1fr); } }
-  .metric {
-    background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px;
+  /* Flush Hairline KPI Strip (Vercel/Stripe style) */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
   }
-  .metric .k { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
-  .metric .v { font-size: 18px; font-weight: 800; margin-top: 4px; font-family: ui-monospace, monospace; }
+  @media (max-width: 900px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-cell {
+    padding: 16px 20px;
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .kpi-cell:last-child { border-right: 0; }
+  .kpi-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--fg-muted);
+  }
+  .kpi-val {
+    font-family: var(--mono);
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .kpi-sub { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); }
+  /* 20-Segment Precision LED PoI Meter */
+  .seg-meter { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; height: 8px; margin-top: 2px; }
+  .seg { background: var(--line); border-radius: 1px; transition: background .25s ease; }
+  .seg.on-ok { background: var(--ok); }
+  .seg.on-warn { background: var(--warn); }
+  .seg.on-err { background: var(--err); }
 
-  /* Badges & Code */
-  .badge {
-    display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 7px;
-    font-size: 11px; font-weight: 800; text-transform: uppercase; font-family: ui-monospace, monospace;
+  /* Inline Action Policy Gate Bar (Architectural Hazard Stripe) */
+  .policy-bar {
+    display: none;
+    border-bottom: 1px solid var(--accent);
+    background: var(--accent-soft);
+    padding: 12px 20px;
+    position: relative;
   }
-  .badge.healthy, .badge.passed { background: rgba(16,185,129,0.16); color: var(--emerald); }
-  .badge.degraded, .badge.passed_with_caveat, .badge.medium, .badge.warning { background: rgba(245,158,11,0.16); color: var(--amber); }
-  .badge.unhealthy, .badge.failed, .badge.high, .badge.critical { background: rgba(244,63,94,0.18); color: var(--rose); }
-  .badge.info { background: rgba(56,189,248,0.16); color: var(--cyan); }
-  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: var(--cyan); word-break: break-all; }
-  .muted { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
-  pre {
-    margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--code-bg); color: #dbeafe;
-    border: 1px solid rgba(148,163,184,0.18); overflow-x: auto; font-size: 11.8px; line-height: 1.5;
-    max-height: 320px;
+  .policy-bar::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0; width: 4px;
+    background: var(--accent);
   }
-  .stream-log {
-    background: var(--code-bg); border: 1px solid rgba(148,163,184,0.2); border-radius: 12px;
-    padding: 10px 12px; max-height: 190px; overflow-y: auto; font-family: ui-monospace, monospace;
-    font-size: 11.5px; line-height: 1.55; color: #cbd5e1;
-  }
-  .log-line { display: flex; gap: 8px; padding: 2px 0; border-bottom: 1px dashed rgba(148,163,184,0.09); }
-  .log-kind { color: #38bdf8; min-width: 95px; font-weight: 700; }
+  .policy-bar.show { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .policy-title { font-size: 13px; font-weight: 700; color: var(--fg); }
+  .policy-meta { font-family: var(--mono); font-size: 11.5px; color: var(--fg-muted); margin-top: 2px; }
+  .policy-btns { display: flex; gap: 8px; align-items: center; }
 
-  /* Tables & Blocks */
-  table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
-  th { color: var(--muted); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
-  .lat-bar-bg { width: 88px; height: 7px; border-radius: 999px; background: rgba(148,163,184,0.2); overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 6px; }
-  .lat-bar { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #38bdf8, #818cf8); }
+  /* Split Asymmetrical Workspace (66% Data / 34% Config + Live Trace) */
+  .split-console {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+    min-height: calc(100vh - 154px);
+  }
+  @media (max-width: 1100px) { .split-console { grid-template-columns: 1fr; } }
+  .pane-left { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-width: 0; }
+  .pane-right { display: flex; flex-direction: column; background: var(--rail); min-width: 0; }
+  .pane-section { padding: 16px 20px; border-bottom: 1px solid var(--line); }
+  .pane-section:last-child { border-bottom: 0; }
+  .sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .sec-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--fg-muted);
+  }
 
-  .blocks-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-  @media (max-width: 780px) { .blocks-grid { grid-template-columns: 1fr; } }
-  .block-card {
-    background: var(--panel-2); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
-    transition: transform .15s ease, border-color .15s ease;
+  /* Dense Structured Data Tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+  th {
+    text-align: left;
+    padding: 8px 10px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--fg-dim);
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--line);
   }
-  .block-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
-  .bug-card {
-    background: rgba(244,63,94,0.06); border: 1px solid rgba(244,63,94,0.26);
-    border-radius: 14px; padding: 14px; margin-bottom: 12px;
+  td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line);
+    color: var(--fg-soft);
+    vertical-align: middle;
   }
-  .hazard-card {
-    border-radius: 12px; padding: 12px; margin-bottom: 10px;
-    background: var(--panel-2); border-left: 4px solid var(--amber); border-top: 1px solid var(--border);
-    border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: var(--hover); }
+  .mono { font-family: var(--mono); font-size: 11.5px; }
+  .muted { color: var(--fg-muted); }
+
+  /* Precision Semantic Tags (Muted, 1px bordered, zero glow) */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--fg-muted);
   }
-  .hazard-card.critical { border-left-color: var(--rose); }
-  .hazard-card.info { border-left-color: var(--cyan); }
+  .tag.healthy, .tag.passed { color: var(--ok); background: var(--ok-soft); border-color: rgba(34,197,94,0.28); }
+  .tag.degraded, .tag.passed_with_caveat, .tag.medium, .tag.warning { color: var(--warn); background: var(--warn-soft); border-color: rgba(234,179,8,0.3); }
+  .tag.unhealthy, .tag.failed, .tag.high, .tag.critical { color: var(--err); background: var(--err-soft); border-color: rgba(239,68,68,0.3); }
+  .tag.info { color: var(--accent); background: var(--accent-soft); border-color: rgba(249,115,22,0.32); }
+
+  .bar-track { width: 72px; height: 5px; background: var(--line); border-radius: 2px; display: inline-block; vertical-align: middle; margin-left: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--fg-soft); }
+
+  /* Verdict & Subagent Block */
+  .verdict-box {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    padding: 14px 16px;
+  }
+  .verdict-text { font-size: 13px; color: var(--fg); line-height: 1.55; margin: 0 0 10px; }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--fg-muted);
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+  .subagent-strip {
+    margin-top: 12px;
+    border: 1px solid var(--line);
+    border-left: 2px solid var(--accent);
+    border-radius: 4px;
+    background: var(--surface-2);
+    padding: 10px 12px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--fg-soft);
+    line-height: 1.5;
+  }
+
+  /* Compact Form Controls */
+  .field { margin-bottom: 10px; }
+  .field label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--fg-muted);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  input, select, textarea {
+    width: 100%;
+    padding: 7px 9px;
+    border-radius: 5px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--fg);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { font-family: var(--mono); font-size: 11.5px; line-height: 1.5; resize: vertical; }
+
+  /* Monospace Terminal Trace Stream */
+  .trace-stream {
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 10px 12px;
+    height: 240px;
+    overflow-y: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.6;
+    color: #d4d4d8;
+  }
+  .t-row { display: grid; grid-template-columns: 62px 76px 1fr; gap: 8px; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .t-ms { color: #71717a; }
+  .t-kind { color: #f97316; font-weight: 600; }
+
+  /* Master-Detail Split for Bugs & Diffs / Config Doctor / Ledger */
+  .split-half {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: calc(100vh - 52px);
+  }
+  @media (max-width: 1020px) { .split-half { grid-template-columns: 1fr; } }
+  .col-pad { padding: 18px 20px; border-right: 1px solid var(--line); min-width: 0; }
+  .col-pad:last-child { border-right: 0; }
+
+  .bug-row {
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: border-color .12s, background .12s;
+  }
+  .bug-row:hover { border-color: var(--line-strong); background: var(--hover); }
+  .bug-row.selected { border-color: var(--accent); background: var(--surface-2); }
+
+  pre.diff-view {
+    margin: 0;
+    padding: 14px;
+    border-radius: 6px;
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    line-height: 1.55;
+    overflow-x: auto;
+    max-height: 440px;
+    color: #d4d4d8;
+  }
+  .diff-add { color: #4ade80; display: block; background: rgba(34,197,94,0.08); }
+  .diff-del { color: #f87171; display: block; background: rgba(239,68,68,0.08); }
+  .diff-hunk { color: #fb923c; display: block; }
+
+  .hazard-row {
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--warn);
+    border-radius: 5px;
+    background: var(--surface);
+    margin-bottom: 8px;
+  }
+  .hazard-row.critical { border-left-color: var(--err); }
+  .hazard-row.info { border-left-color: var(--accent); }
+
+  /* Command Palette Modal (Ctrl+K) */
+  .cmd-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(0, 0, 0, 0.62);
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 14vh;
+  }
+  .cmd-backdrop.open { display: flex; }
+  .cmd-dialog {
+    width: 540px;
+    max-width: 92vw;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .cmd-input {
+    width: 100%;
+    padding: 13px 16px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--fg);
+    font-family: var(--sans);
+    font-size: 14px;
+    outline: none;
+  }
+  .cmd-list { max-height: 300px; overflow-y: auto; padding: 6px; }
+  .cmd-item {
+    width: 100%;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--fg-soft);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--sans);
+    font-size: 13px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .cmd-item:hover { background: var(--hover); color: var(--fg); }
+
   .toast {
-    position: fixed; bottom: 20px; right: 20px; z-index: 99; padding: 11px 16px; border-radius: 12px;
-    background: #0f172a; color: #f8fafc; border: 1px solid var(--cyan); font-size: 12.5px; font-weight: 600;
-    box-shadow: 0 12px 30px rgba(0,0,0,0.45); display: none;
+    position: fixed;
+    bottom: 18px;
+    right: 20px;
+    z-index: 120;
+    padding: 9px 14px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--line-strong);
+    border-left: 3px solid var(--accent);
+    color: var(--fg);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    display: none;
   }
-  .toast.show { display: block; animation: fadeSlideUp .2s ease; }
+  .toast.show { display: block; }
 </style>
 </head>
 <body>
-<div class="aurora"></div>
-<div class="wrap">
-  <!-- TOPBAR -->
-  <header class="topbar">
-    <div class="brand">
-      <div class="logo-badge">CA</div>
-      <div>
-        <h1>CorAudit <span class="badge info">v0.1</span></h1>
-        <p>Cortensor Router/Portal Doctor · PoI Consensus Auditor · OpenMinion 0.1 Control Center</p>
+<div class="shell">
+  <!-- LEFT NAVIGATION RAIL -->
+  <aside class="rail">
+    <div class="rail-brand">
+      <div class="brand-lockup">
+        <div class="brand-mark">__CORAUDIT_LOGO_SVG__</div>
+        <span class="brand-name">CorAudit</span>
       </div>
-    </div>
-    <div class="top-right" id="header-pills">
-      <span class="pill live"><span class="pulse-dot"></span> Connecting...</span>
-    </div>
-  </header>
-
-  <!-- HERO & 1-CLICK QUICK PRESETS -->
-  <section class="hero-strip">
-    <div>
-      <h2 class="hero-title">Verify Cortensor Inference & <span>OpenMinion 0.1</span> in One Click</h2>
-      <p class="hero-sub">
-        CorAudit acts as an autonomous ops doctor for Cortensor builders: it serially probes Portal/Router endpoints,
-        measures Proof-of-Inference (PoI) agreement with SHA-256 proofs, delegates analysis to a bounded
-        <code>poi_analyst</code> subagent, and enforces OpenMinion's human-in-the-loop Action Policy before writing files or patching configs.
-      </p>
-      <div class="step-pills">
-        <span class="step-pill"><b>1.</b> Serial Cortensor Probes</span>
-        <span class="step-pill"><b>2.</b> PoI Consensus + Subagent</span>
-        <span class="step-pill"><b>3.</b> Policy-Gated Report & Config Fix</span>
-      </div>
-    </div>
-    <div class="presets-box">
-      <div class="presets-label">1-Click Guided Scenarios (Easy to Demo)</div>
-      <div class="preset-grid">
-        <button class="preset-btn primary" onclick="runPreset('healthy')">⚡ Healthy Router Audit</button>
-        <button class="preset-btn warn" onclick="runPreset('poi_drift')">🚨 Simulate PoI Drift</button>
-        <button class="preset-btn warn" onclick="runPreset('correlation_mismatch')">💥 502 Mismatch Check</button>
-        <button class="preset-btn violet" onclick="runPreset('interactive_gate')">🛡️ Live Policy Approval Gate</button>
-        <button class="preset-btn" onclick="switchTab('blocks'); runSelfTest();">🧪 Run All 10 OpenMinion Blocks</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- NAVIGATION TABS -->
-  <nav class="tabs">
-    <button class="tab-btn active" data-tab="audit" onclick="switchTab('audit')">⚡ Live Audit Studio</button>
-    <button class="tab-btn" data-tab="blocks" onclick="switchTab('blocks')">🧪 10 OpenMinion Blocks & 4 Bugs <span class="tab-count" id="tab-blocks-count">10/10</span></button>
-    <button class="tab-btn" data-tab="config" onclick="switchTab('config')">🔧 Config Doctor & Patch Lab</button>
-    <button class="tab-btn" data-tab="ledger" onclick="switchTab('ledger')">📦 Ledger, Reports & Memory <span class="tab-count" id="tab-runs-count">0</span></button>
-  </nav>
-
-  <!-- ==================== TAB 1: LIVE AUDIT STUDIO ==================== -->
-  <section class="tab-panel active" id="panel-audit">
-    <!-- Live Animated 6-Stage Pipeline Visualizer -->
-    <div class="pipeline-card">
-      <div class="pipeline-head">
-        <span>Live OpenMinion Runtime Execution Pipeline</span>
-        <span id="pipeline-status-text" style="color:var(--muted)">Idle — Pick a 1-click scenario or run custom audit</span>
-      </div>
-      <div class="pipeline-nodes">
-        <div class="p-node" id="node-config"><div class="p-tag">01 · @tool READ_ONLY</div><div class="p-name">Config Inspector</div><div class="p-state">Standby</div></div>
-        <div class="p-node" id="node-probe"><div class="p-tag">02 · Serial HTTP</div><div class="p-name">Cortensor Prober</div><div class="p-state">Standby</div></div>
-        <div class="p-node" id="node-poi"><div class="p-tag">03 · SHA-256 Math</div><div class="p-name">PoI Consensus</div><div class="p-state">Standby</div></div>
-        <div class="p-node" id="node-subagent"><div class="p-tag">04 · subagent()</div><div class="p-name">poi_analyst</div><div class="p-state">Standby</div></div>
-        <div class="p-node" id="node-policy"><div class="p-tag">05 · Action Policy</div><div class="p-name">Approval Gate</div><div class="p-state">Standby</div></div>
-        <div class="p-node" id="node-persist"><div class="p-tag">06 · SQLite + Graph</div><div class="p-name">Ledger & Memory</div><div class="p-state">Standby</div></div>
-      </div>
+      <span class="brand-ver">v0.1</span>
     </div>
 
-    <!-- Interactive Human-in-the-Loop Policy Approval Gate -->
-    <div class="approval-gate" id="approval-gate">
-      <div class="approval-head">
+    <div class="rail-section">
+      <div class="rail-label">Workspace</div>
+      <button class="nav-item active" data-view="audit" onclick="switchView('audit')">
+        <span class="nav-left">
+          <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Audit Console
+        </span>
+        <span class="nav-meta">LIVE</span>
+      </button>
+      <button class="nav-item" data-view="blocks" onclick="switchView('blocks')">
+        <span class="nav-left">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          SDK Matrix &amp; Bugs
+        </span>
+        <span class="nav-meta" id="nav-blocks-count">10/10</span>
+      </button>
+      <button class="nav-item" data-view="config" onclick="switchView('config')">
+        <span class="nav-left">
+          <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          Config Doctor
+        </span>
+        <span class="nav-meta">LINT</span>
+      </button>
+      <button class="nav-item" data-view="ledger" onclick="switchView('ledger')">
+        <span class="nav-left">
+          <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          Ledger &amp; Artifacts
+        </span>
+        <span class="nav-meta" id="nav-runs-count">0</span>
+      </button>
+    </div>
+
+    <div class="rail-section">
+      <div class="rail-label">1-Click Scenarios</div>
+      <button class="nav-item" onclick="runPreset('healthy')">
+        <span class="nav-left"><span class="preset-dot dot-ok"></span>Healthy Router Audit</span>
+        <span class="nav-meta">1</span>
+      </button>
+      <button class="nav-item" onclick="runPreset('poi_drift')">
+        <span class="nav-left"><span class="preset-dot dot-err"></span>PoI Miner Drift</span>
+        <span class="nav-meta">2</span>
+      </button>
+      <button class="nav-item" onclick="runPreset('correlation_mismatch')">
+        <span class="nav-left"><span class="preset-dot dot-warn"></span>502 Mismatch Check</span>
+        <span class="nav-meta">3</span>
+      </button>
+      <button class="nav-item" onclick="runPreset('interactive_gate')">
+        <span class="nav-left"><span class="preset-dot dot-accent"></span>Interactive Policy Gate</span>
+        <span class="nav-meta">4</span>
+      </button>
+      <button class="nav-item" onclick="switchView('blocks'); runSelfTest();">
+        <span class="nav-left"><span class="preset-dot dot-muted"></span>Verify 10 SDK Blocks</span>
+        <span class="nav-meta">5</span>
+      </button>
+    </div>
+
+    <div class="rail-footer">
+      <div class="status-line">
+        <span class="status-left"><span class="preset-dot dot-ok"></span><span id="rail-sdk">openminion 0.1.25</span></span>
+      </div>
+      <div class="status-line">
+        <span id="rail-llm" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">LLM: detecting...</span>
+      </div>
+      <div class="rail-actions">
+        <button class="mini-btn" onclick="openCmdPalette()">Ctrl+K</button>
+        <button class="mini-btn" id="theme-toggle-btn" onclick="toggleTheme()">Paper</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="main">
+    <header class="header">
+      <div class="crumb">
+        <span class="crumb-dim">CorAudit</span>
+        <span class="crumb-dim">/</span>
+        <span id="header-view-name">Audit Console</span>
+      </div>
+
+      <div class="stepper" id="pipeline-stepper">
+        <span class="step-chip" id="st-config"><span class="s-dot"></span>01 Config</span>
+        <span class="step-sep">&rarr;</span>
+        <span class="step-chip" id="st-probe"><span class="s-dot"></span>02 Probe</span>
+        <span class="step-sep">&rarr;</span>
+        <span class="step-chip" id="st-poi"><span class="s-dot"></span>03 PoI</span>
+        <span class="step-sep">&rarr;</span>
+        <span class="step-chip" id="st-subagent"><span class="s-dot"></span>04 Subagent</span>
+        <span class="step-sep">&rarr;</span>
+        <span class="step-chip" id="st-policy"><span class="s-dot"></span>05 Policy</span>
+        <span class="step-sep">&rarr;</span>
+        <span class="step-chip" id="st-persist"><span class="s-dot"></span>06 Ledger</span>
+      </div>
+
+      <div class="header-cta">
+        <button class="btn btn-outline btn-sm" onclick="switchView('config'); loadBrokenConfigPreset();">Config Doctor</button>
+        <button class="btn btn-primary btn-sm" id="btn-run-top" onclick="startStreamingAudit()">Run Audit</button>
+      </div>
+    </header>
+
+    <!-- ==================== VIEW 1: AUDIT CONSOLE ==================== -->
+    <section class="view active" id="view-audit">
+      <!-- Flush KPI Strip -->
+      <div class="kpi-strip">
+        <div class="kpi-cell">
+          <div class="kpi-head"><span>PoI Consensus</span><span id="kpi-verdict-tag"><span class="tag">STANDBY</span></span></div>
+          <div class="kpi-val"><span id="m-poi">0.00</span><span class="kpi-sub" id="m-exact">agreement</span></div>
+          <div class="seg-meter" id="poi-meter"></div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-head"><span>Latency p50 / p95</span><span class="mono muted" id="m-jitter">jitter —</span></div>
+          <div class="kpi-val"><span id="m-lat">—</span><span class="kpi-sub" id="m-p95">p95 —</span></div>
+          <svg id="lat-spark" width="100%" height="14" viewBox="0 0 180 14" preserveAspectRatio="none">
+            <polyline fill="none" stroke="var(--line-strong)" stroke-width="1.5" points="0,12 180,12"/>
+          </svg>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-head"><span>Serial Probes</span><span class="mono muted" id="m-mode-lbl">cortensor_router</span></div>
+          <div class="kpi-val"><span id="m-ok">0 / 0</span><span class="kpi-sub">non-empty</span></div>
+          <div class="kpi-sub" id="m-prof-line">profile: auto</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-head"><span>Action Policy Gate</span><span class="mono muted" id="m-haz">0 hazards</span></div>
+          <div class="kpi-val"><span id="m-perm">READY</span></div>
+          <div class="kpi-sub" id="m-report-line">write_diagnostic_report guarded</div>
+        </div>
+      </div>
+
+      <!-- Live Interactive Policy Approval Bar -->
+      <div class="policy-bar" id="approval-gate">
         <div>
-          <span class="badge warning">🛡️ OpenMinion Action Policy — Operator Confirmation Required</span>
-          <div style="font-size:15px;font-weight:800;margin-top:6px" id="approval-title">Tool write_diagnostic_report paused pending approval</div>
-          <div class="mono" style="margin-top:4px" id="approval-meta"></div>
+          <div class="policy-title" id="approval-title">Action Policy paused tool "write_diagnostic_report" — human confirmation required</div>
+          <div class="policy-meta" id="approval-meta">approval_id=pending · risk=LOCAL_WRITE</div>
         </div>
-        <div class="approval-actions">
-          <button class="btn emerald sm" onclick="submitApproval('allow_once')">✓ Allow Once (Write Report)</button>
-          <button class="btn rose sm" onclick="submitApproval('deny')">✕ Deny (Keep Disk Untouched)</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="grid-main">
-      <!-- Left Controls -->
-      <div>
-        <div class="card">
-          <h2>Audit Configuration</h2>
-          <label>OpenMinion Agent Profile</label>
-          <select id="profile">
-            <option value="auto">Auto-Detect (Live API Key or Cortensor Simulator)</option>
-            <option value="mock-cortensor">mock-cortensor (Built-in Cortensor Simulator)</option>
-            <option value="cortensor-portal">cortensor-portal (CORTENSOR_API_KEY)</option>
-            <option value="cortensor-router">cortensor-router (Direct Router v2)</option>
-            <option value="gemini">gemini (GEMINI_API_KEY)</option>
-            <option value="groq">groq (GROQ_API_KEY)</option>
-            <option value="openrouter">openrouter (OPENROUTER_API_KEY)</option>
-            <option value="openai">openai (OPENAI_API_KEY)</option>
-            <option value="echo">echo (Credential-Free Smoke Mode)</option>
-          </select>
-
-          <label>Target Inference Endpoint ("local-sim" or https://...)</label>
-          <input id="target_url" value="local-sim" />
-
-          <div class="row2">
-            <div>
-              <label>Protocol Mode</label>
-              <select id="target_mode">
-                <option value="cortensor_router">Cortensor Router v2</option>
-                <option value="cortensor_portal">Cortensor Portal v1</option>
-                <option value="openai_chat">OpenAI Compatible</option>
-              </select>
-            </div>
-            <div>
-              <label>Serial Probes</label>
-              <input id="probe_count" type="number" min="1" max="5" value="3" />
-            </div>
-          </div>
-
-          <div class="row2">
-            <div>
-              <label>Simulator Fault Mode</label>
-              <select id="sim_fault_mode">
-                <option value="healthy">Healthy (PoI 1.00)</option>
-                <option value="poi_drift">PoI Drift (Divergent Miners)</option>
-                <option value="correlation_mismatch">502 Correlation Mismatch</option>
-                <option value="empty_payload">200 EMPTY_PAYLOAD</option>
-                <option value="offchain_pending_once">Off-Chain URN Pending</option>
-              </select>
-            </div>
-            <div>
-              <label>Write Policy Posture</label>
-              <select id="approval_mode">
-                <option value="interactive">Interactive Modal (Pause & Ask)</option>
-                <option value="allow_once">Auto Allow Once</option>
-                <option value="deny">Auto Deny Write</option>
-              </select>
-            </div>
-          </div>
-
-          <label>Session ID (leave blank for new session)</label>
-          <input id="session_id" placeholder="e.g. cortensor-ops-demo-1" />
-
-          <button class="btn" id="btn-audit" onclick="startStreamingAudit()">⚡ Execute Live OpenMinion Audit</button>
-        </div>
-
-        <div class="card">
-          <h2>Live SSE Runtime Stream</h2>
-          <div class="stream-log" id="stream-log">
-            <div class="log-line"><span class="log-kind">READY</span><span>CorAudit SSE event bus ready. Click any scenario above.</span></div>
-          </div>
+        <div class="policy-btns">
+          <button class="btn btn-ok btn-sm" onclick="submitApproval('allow_once')">Allow Once</button>
+          <button class="btn btn-err btn-sm" onclick="submitApproval('deny')">Deny Write</button>
         </div>
       </div>
 
-      <!-- Right Live Telemetry & Results -->
-      <div>
-        <div class="card">
-          <h2>Verdict & Proof-of-Inference Telemetry <span id="verdict-badge"></span></h2>
-          <div class="telemetry-top">
-            <div class="gauge-wrap">
-              <svg width="152" height="152" viewBox="0 0 152 152">
-                <circle cx="76" cy="76" r="62" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="12" />
-                <circle id="gauge-arc" cx="76" cy="76" r="62" fill="none" stroke="#38bdf8" stroke-width="12"
-                  stroke-linecap="round" stroke-dasharray="389.56" stroke-dashoffset="389.56"
-                  transform="rotate(-90 76 76)" style="transition: stroke-dashoffset .7s cubic-bezier(.22,1,.36,1), stroke .35s ease;" />
-              </svg>
-              <div class="gauge-center">
-                <div class="gauge-score" id="m-poi">—</div>
-                <div class="gauge-lbl">PoI Score</div>
+      <!-- 66/34 Split Data & Control Console -->
+      <div class="split-console">
+        <div class="pane-left">
+          <div class="pane-section">
+            <div class="sec-head">
+              <span class="sec-title">Serial Probe Telemetry</span>
+              <span class="mono muted" id="sha-pill">sha256: —</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:36px">#</th>
+                    <th style="width:130px">Protocol</th>
+                    <th style="width:74px">HTTP</th>
+                    <th style="width:155px">Latency</th>
+                    <th style="width:140px">X-Request-ID</th>
+                    <th>Observed Payload / Cortensor Signal</th>
+                  </tr>
+                </thead>
+                <tbody id="probes-tbody">
+                  <tr><td colspan="6" class="muted" style="padding:20px;text-align:center">Select a 1-click scenario in the left rail or click <strong>Run Audit</strong> to inspect live Cortensor probes.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="pane-section">
+            <div class="sec-head">
+              <span class="sec-title">Structured AuditVerdict &amp; Delegated Subagent</span>
+              <button class="btn btn-outline btn-sm" id="btn-copy-sha" onclick="copyCurrentSha()" disabled>Copy SHA-256</button>
+            </div>
+            <div class="verdict-box">
+              <p class="verdict-text" id="verdict-summary">
+                CorAudit runs strictly serial probes against Cortensor Portal or Router v2 endpoints, computes deterministic Proof-of-Inference agreement, delegates analysis to a bounded <code>poi_analyst</code> subagent, and enforces OpenMinion's Action Policy before writing artifacts.
+              </p>
+              <div class="meta-row" id="verdict-meta">
+                <span>audit_id: —</span>
+                <span>session_id: —</span>
+                <span>openminion_run: —</span>
+              </div>
+              <div class="subagent-strip" id="subagent-box" style="display:none"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Control Drawer + Monospace Trace Stream -->
+        <div class="pane-right">
+          <div class="pane-section">
+            <div class="sec-head">
+              <span class="sec-title">Target Parameters</span>
+              <span class="mono muted">OpenMinion Runtime</span>
+            </div>
+            <div class="field">
+              <label>Agent Profile</label>
+              <select id="profile">
+                <option value="auto">Auto-detect (Live API Key / Local Sim)</option>
+                <option value="mock-cortensor">mock-cortensor (Built-in Simulator)</option>
+                <option value="cortensor-portal">cortensor-portal (CORTENSOR_API_KEY)</option>
+                <option value="cortensor-router">cortensor-router (Direct Router v2)</option>
+                <option value="gemini">gemini (GEMINI_API_KEY)</option>
+                <option value="groq">groq (GROQ_API_KEY)</option>
+                <option value="openrouter">openrouter (OPENROUTER_API_KEY)</option>
+                <option value="openai">openai (OPENAI_API_KEY)</option>
+                <option value="echo">echo (Credential-free smoke)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Target Endpoint ("local-sim" or https://...)</label>
+              <input id="target_url" value="local-sim" />
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>Protocol</label>
+                <select id="target_mode">
+                  <option value="cortensor_router">cortensor_router</option>
+                  <option value="cortensor_portal">cortensor_portal</option>
+                  <option value="openai_chat">openai_chat</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Serial Probes</label>
+                <input id="probe_count" type="number" min="1" max="5" value="3" />
               </div>
             </div>
-            <div class="metrics-grid">
-              <div class="metric"><div class="k">Median Latency</div><div class="v" id="m-lat">—</div></div>
-              <div class="metric"><div class="k">p95 Latency</div><div class="v" id="m-p95">—</div></div>
-              <div class="metric"><div class="k">Probes OK</div><div class="v" id="m-ok">—</div></div>
-              <div class="metric"><div class="k">Policy Gate</div><div class="v" id="m-perm">—</div></div>
-              <div class="metric"><div class="k">Agent Profile</div><div class="v" id="m-prof" style="font-size:13px">—</div></div>
-              <div class="metric"><div class="k">Config Hazards</div><div class="v" id="m-haz">—</div></div>
+            <div class="field-row">
+              <div class="field">
+                <label>Simulator Mode</label>
+                <select id="sim_fault_mode">
+                  <option value="healthy">healthy (PoI 1.00)</option>
+                  <option value="poi_drift">poi_drift (divergent)</option>
+                  <option value="correlation_mismatch">502 correlation_mismatch</option>
+                  <option value="empty_payload">200 empty_payload</option>
+                  <option value="offchain_pending_once">offchain_pending_once</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Write Policy</label>
+                <select id="approval_mode">
+                  <option value="interactive">interactive (pause)</option>
+                  <option value="allow_once">allow_once</option>
+                  <option value="deny">deny</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label>Session Continuity ID (optional)</label>
+              <input id="session_id" placeholder="auto-generated if blank" />
+            </div>
+            <button class="btn btn-primary" style="width:100%" id="btn-audit" onclick="startStreamingAudit()">Execute Audit Run</button>
+          </div>
+
+          <div class="pane-section" style="flex:1">
+            <div class="sec-head">
+              <span class="sec-title">SSE Execution Timeline</span>
+              <span class="mono muted" id="stream-status">idle</span>
+            </div>
+            <div class="trace-stream" id="stream-log">
+              <div class="t-row"><span class="t-ms">+0000ms</span><span class="t-kind">READY</span><span>OpenMinion runtime event bus standing by.</span></div>
             </div>
           </div>
+        </div>
+      </div>
+    </section>
 
-          <div id="verdict-summary" class="muted" style="margin-bottom:12px;">
-            Run an audit to inspect real-time serial Cortensor probes, structured <code>AuditVerdict</code> synthesis, bounded subagent output, and SHA-256 verifiable consensus proofs.
+    <!-- ==================== VIEW 2: SDK MATRIX & UPSTREAM BUGS ==================== -->
+    <section class="view" id="view-blocks">
+      <div class="pane-section">
+        <div class="sec-head">
+          <div>
+            <span class="sec-title">OpenMinion 0.1.25 — 10 Building Blocks Verification Matrix</span>
+            <span class="mono muted" id="blocks-badge" style="margin-left:12px"></span>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btn-selftest" onclick="runSelfTest()">Re-Run 10-Block Suite</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:190px">Building Block</th>
+                <th style="width:130px">Status</th>
+                <th style="width:92px">Duration</th>
+                <th>Observed Runtime Evidence</th>
+              </tr>
+            </thead>
+            <tbody id="blocks-tbody">
+              <tr><td colspan="4" class="muted" style="padding:16px">Loading verification matrix...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="split-half" style="min-height:460px">
+        <div class="col-pad">
+          <div class="sec-head">
+            <span class="sec-title">4 Verified Upstream SDK Bugs (openminion==0.1.25)</span>
+            <span class="mono muted">Click row to inspect fix diff</span>
+          </div>
+          <div id="bugs-list"></div>
+        </div>
+        <div class="col-pad" style="background:var(--rail)">
+          <div class="sec-head">
+            <span class="sec-title" id="diff-title">Verified Surgical Fix Patch</span>
+            <div style="display:flex;gap:6px">
+              <button class="btn btn-outline btn-sm" onclick="copyActiveIssue()">Copy Issue MD</button>
+              <button class="btn btn-accent btn-sm" onclick="copyActivePatch()">Copy Patch Diff</button>
+            </div>
+          </div>
+          <pre class="diff-view" id="diff-viewer">Select an upstream bug on the left to inspect its verified git-apply patch.</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: CONFIG DOCTOR ==================== -->
+    <section class="view" id="view-config">
+      <div class="split-half">
+        <div class="col-pad">
+          <div class="sec-head">
+            <span class="sec-title">OpenMinion agents.json Editor</span>
+            <div style="display:flex;gap:6px">
+              <button class="btn btn-outline btn-sm" onclick="loadBrokenConfigPreset()">Load Broken Cortensor Preset</button>
+              <button class="btn btn-primary btn-sm" onclick="inspectPastedConfig()">Scan Config</button>
+            </div>
+          </div>
+          <textarea id="config-editor" rows="22" placeholder="Paste any OpenMinion agents.json configuration..."></textarea>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="btn btn-accent" style="flex:1" onclick="applySafeConfigPatch()">Apply Safe Remediation Patch</button>
+          </div>
+        </div>
+        <div class="col-pad" style="background:var(--rail)">
+          <div class="sec-head">
+            <span class="sec-title">Static Hazard Diagnostics</span>
+            <span id="config-status-pill" class="tag">IDLE</span>
+          </div>
+          <div id="config-hazards-box" class="muted">
+            Load the broken Cortensor preset or paste your own <code>agents.json</code> to catch <code>OM-BUG-02</code> (/chat/chat/completions), <code>OM-BUG-03</code> (zero attempts crash), parallel session contention, low Portal timeout, and hardcoded keys.
+          </div>
+          <div id="patched-output-box" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: LEDGER, REPORTS & MEMORY ==================== -->
+    <section class="view" id="view-ledger">
+      <div class="split-half">
+        <div class="col-pad">
+          <div class="sec-head">
+            <span class="sec-title">Audit Ledger (SQLite &harr; OpenMinion IDs)</span>
+            <button class="btn btn-outline btn-sm" onclick="loadHistory()">Refresh</button>
+          </div>
+          <div class="table-wrap" style="margin-bottom:18px">
+            <table>
+              <thead><tr><th>Audit ID</th><th>Status</th><th>PoI</th><th>Session / Profile</th></tr></thead>
+              <tbody id="history-tbody"><tr><td colspan="4" class="muted">Loading...</td></tr></tbody>
+            </table>
           </div>
 
-          <div id="subagent-box" style="margin-bottom:12px;"></div>
-          <div id="probes-table"></div>
+          <div class="sec-head">
+            <span class="sec-title">Policy-Approved Reports (.md)</span>
+          </div>
+          <div id="reports-list" class="muted">Loading...</div>
+          <pre class="diff-view" id="report-preview" style="display:none;margin-top:10px;max-height:240px"></pre>
+        </div>
+
+        <div class="col-pad" style="background:var(--rail)">
+          <div class="sec-head">
+            <span class="sec-title">SophiaGraph MemoryBundle</span>
+            <a class="btn btn-outline btn-sm" href="/api/memory/export" download="coraudit-memory-bundle.json" style="text-decoration:none">Export JSON</a>
+          </div>
+          <div id="memory-box" style="margin-bottom:18px"></div>
+
+          <div class="sec-head">
+            <span class="sec-title">Verified Repository Skills (.agents/skills)</span>
+          </div>
+          <div id="skills-list"></div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
+  </div>
+</div>
 
-  <!-- ==================== TAB 2: 10 BLOCKS & 4 UPSTREAM BUGS ==================== -->
-  <section class="tab-panel" id="panel-blocks">
-    <div class="card">
-      <h2>
-        10 OpenMinion 0.1 Building Blocks Live Stress Matrix
-        <div style="display:flex;gap:8px;align-items:center">
-          <span id="blocks-badge" class="mono"></span>
-          <button class="btn sm" id="btn-selftest" onclick="runSelfTest()">🧪 Re-Run All 10 Blocks</button>
-        </div>
-      </h2>
-      <div class="blocks-grid" id="blocks-grid">
-        <div class="muted">Loading latest 10-block verification evidence...</div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>4 Original Reproducible Upstream Bugs in OpenMinion 0.1.25</h2>
-      <div id="bugs-list" class="muted">Checking installed SDK...</div>
-    </div>
-  </section>
-
-  <!-- ==================== TAB 3: CONFIG DOCTOR & PATCH LAB ==================== -->
-  <section class="tab-panel" id="panel-config">
-    <div class="grid-2">
-      <div class="card">
-        <h2>
-          OpenMinion agents.json Input
-          <button class="btn secondary sm" onclick="loadBrokenConfigPreset()">⚠️ Load Broken Cortensor Config</button>
-        </h2>
-        <textarea id="config-editor" rows="18" placeholder="Paste any OpenMinion agents.json here..."></textarea>
-        <div class="row2" style="margin-top:10px">
-          <button class="btn" onclick="inspectPastedConfig()">🔍 Scan for Cortensor Hazards</button>
-          <button class="btn emerald" id="btn-patch" onclick="applySafeConfigPatch()">🛠️ Auto-Patch Safely (Policy-Gated)</button>
-        </div>
-      </div>
-      <div class="card">
-        <h2>Detected Hazards & Safe Remediation</h2>
-        <div id="config-hazards-box" class="muted">
-          Click <strong>Load Broken Cortensor Config</strong> then <strong>Scan for Cortensor Hazards</strong> to catch <code>OM-BUG-02</code> (/chat/chat/completions), <code>OM-BUG-03</code> (zero attempts crash), parallel session contention, low Portal timeout, and hardcoded keys.
-        </div>
-        <div id="patched-output-box" style="margin-top:14px;"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== TAB 4: LEDGER, REPORTS & MEMORY ==================== -->
-  <section class="tab-panel" id="panel-ledger">
-    <div class="grid-2">
-      <div class="card">
-        <h2>
-          Audit Ledger (SQLite ↔ OpenMinion IDs)
-          <button class="btn secondary sm" onclick="loadHistory()">↻ Refresh</button>
-        </h2>
-        <div id="history-box" class="muted">Loading runs...</div>
-      </div>
-      <div class="card">
-        <h2>
-          OpenMinion MemoryBundle (SophiaGraph)
-          <a class="btn secondary sm" href="/api/memory/export" download="coraudit-memory-bundle.json" style="text-decoration:none">⬇ Export Bundle JSON</a>
-        </h2>
-        <div id="memory-box" class="muted">Loading memory records...</div>
-      </div>
-    </div>
-    <div class="grid-2">
-      <div class="card">
-        <h2>Policy-Approved Diagnostic Reports</h2>
-        <div id="reports-list" class="muted">Loading reports...</div>
-        <div id="report-preview" style="margin-top:12px;"></div>
-      </div>
-      <div class="card">
-        <h2>Repository OpenMinion Skills (.agents/skills)</h2>
-        <div id="skills-list" class="muted">Loading SKILL.md bundles...</div>
-      </div>
-    </div>
-  </section>
+<!-- COMMAND PALETTE (Ctrl+K) -->
+<div class="cmd-backdrop" id="cmd-backdrop" onclick="if(event.target===this) closeCmdPalette()">
+  <div class="cmd-dialog">
+    <input class="cmd-input" id="cmd-input" placeholder="Type a command or scenario (e.g., drift, policy, config, blocks, theme)..." oninput="filterCommands()" />
+    <div class="cmd-list" id="cmd-list"></div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -594,12 +1074,99 @@ WORKBENCH_HTML = r"""<!DOCTYPE html>
 <script>
 let activeJobId = null;
 let activeEventSource = null;
+let runStartTs = 0;
+let currentSha = '';
+let activeBugDoc = { issue: 'issue1', fix: 'fix1' };
+let cachedBugs = [];
+
+const COMMANDS = [
+  { label: 'Run Healthy Cortensor Router Audit', hint: '1', action: () => runPreset('healthy') },
+  { label: 'Simulate PoI Miner Drift', hint: '2', action: () => runPreset('poi_drift') },
+  { label: 'Simulate 502 Correlation Mismatch', hint: '3', action: () => runPreset('correlation_mismatch') },
+  { label: 'Run Interactive Action Policy Approval Gate', hint: '4', action: () => runPreset('interactive_gate') },
+  { label: 'Verify All 10 OpenMinion 0.1 Building Blocks', hint: '5', action: () => { switchView('blocks'); runSelfTest(); } },
+  { label: 'Open Config Doctor & Load Broken Preset', hint: 'CFG', action: () => { switchView('config'); loadBrokenConfigPreset(); } },
+  { label: 'Inspect Ledger, Reports & MemoryBundle', hint: 'LOG', action: () => switchView('ledger') },
+  { label: 'Toggle Obsidian Dark / Swiss Paper Theme', hint: 'THM', action: () => toggleTheme() },
+];
+
+function escapeHtml(s) {
+  return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+}
 
 function showToast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
   el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 2800);
+  setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function initMeter() {
+  const m = document.getElementById('poi-meter');
+  if (!m || m.children.length) return;
+  for (let i = 0; i < 20; i++) {
+    const d = document.createElement('div');
+    d.className = 'seg';
+    m.appendChild(d);
+  }
+}
+
+function renderMeter(score, status) {
+  initMeter();
+  const clamped = Math.max(0, Math.min(1, Number(score || 0)));
+  const lit = Math.round(clamped * 20);
+  const cls = status === 'healthy' ? 'on-ok' : (status === 'degraded' ? 'on-warn' : 'on-err');
+  Array.from(document.getElementById('poi-meter').children).forEach((el, idx) => {
+    el.className = 'seg' + (idx < lit ? ' ' + cls : '');
+  });
+  document.getElementById('m-poi').textContent = clamped.toFixed(2);
+}
+
+function renderSparkline(probes) {
+  const svg = document.getElementById('lat-spark');
+  if (!probes || !probes.length) return;
+  const vals = probes.map(p => Number(p.latency_ms || 0));
+  const maxV = Math.max(10, ...vals);
+  const pts = vals.map((v, i) => {
+    const x = vals.length === 1 ? 90 : (i / (vals.length - 1)) * 176 + 2;
+    const y = 12 - (v / maxV) * 10;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  svg.innerHTML = `<polyline fill="none" stroke="var(--accent)" stroke-width="1.8" points="${pts}"/>`;
+}
+
+function setStep(id, cls) {
+  const el = document.getElementById('st-' + id);
+  if (el) el.className = 'step-chip' + (cls ? ' ' + cls : '');
+}
+
+function resetStepper() {
+  ['config','probe','poi','subagent','policy','persist'].forEach(k => setStep(k, ''));
+}
+
+function appendTrace(kind, text) {
+  const box = document.getElementById('stream-log');
+  const elapsed = runStartTs ? Math.round(performance.now() - runStartTs) : 0;
+  const msTag = '+' + String(elapsed).padStart(4, '0') + 'ms';
+  const row = document.createElement('div');
+  row.className = 't-row';
+  row.innerHTML = `<span class="t-ms">${msTag}</span><span class="t-kind">${escapeHtml(kind)}</span><span>${escapeHtml(text)}</span>`;
+  box.appendChild(row);
+  box.scrollTop = box.scrollHeight;
+}
+
+function switchView(name) {
+  const labels = {
+    audit: 'Audit Console',
+    blocks: 'SDK Matrix & Upstream Bugs',
+    config: 'Config Doctor',
+    ledger: 'Ledger & Artifacts',
+  };
+  document.getElementById('header-view-name').textContent = labels[name] || name;
+  document.querySelectorAll('.nav-item[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+  if (name === 'ledger') { loadHistory(); loadReports(); loadSkills(); }
+  if (name === 'blocks') { loadBugs(); }
 }
 
 function toggleTheme() {
@@ -607,70 +1174,48 @@ function toggleTheme() {
   const next = cur === 'dark' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', next);
   localStorage.setItem('coraudit_theme', next);
+  document.getElementById('theme-toggle-btn').textContent = next === 'dark' ? 'Paper' : 'Obsidian';
 }
 
-function switchTab(name) {
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
-  if (name === 'ledger') { loadHistory(); loadReports(); loadSkills(); }
-  if (name === 'blocks') { loadBugs(); }
+function openCmdPalette() {
+  document.getElementById('cmd-backdrop').classList.add('open');
+  const inp = document.getElementById('cmd-input');
+  inp.value = '';
+  filterCommands();
+  setTimeout(() => inp.focus(), 20);
 }
 
-function setNode(id, stateClass, label) {
-  const el = document.getElementById('node-' + id);
-  if (!el) return;
-  el.className = 'p-node' + (stateClass ? ' ' + stateClass : '');
-  el.querySelector('.p-state').textContent = label;
+function closeCmdPalette() {
+  document.getElementById('cmd-backdrop').classList.remove('open');
 }
 
-function resetPipeline() {
-  ['config','probe','poi','subagent','policy','persist'].forEach(n => setNode(n, '', 'Standby'));
+function filterCommands() {
+  const q = document.getElementById('cmd-input').value.trim().toLowerCase();
+  const items = COMMANDS.filter(c => !q || c.label.toLowerCase().includes(q));
+  document.getElementById('cmd-list').innerHTML = items.map((c, idx) => `
+    <button class="cmd-item" onclick="execCmd(${COMMANDS.indexOf(c)})">
+      <span>${escapeHtml(c.label)}</span>
+      <span class="nav-meta">${c.hint}</span>
+    </button>
+  `).join('');
 }
 
-function appendLog(kind, text) {
-  const box = document.getElementById('stream-log');
-  const row = document.createElement('div');
-  row.className = 'log-line';
-  row.innerHTML = `<span class="log-kind">${kind}</span><span>${escapeHtml(text)}</span>`;
-  box.appendChild(row);
-  box.scrollTop = box.scrollHeight;
+function execCmd(idx) {
+  closeCmdPalette();
+  COMMANDS[idx].action();
 }
 
-function escapeHtml(s) {
-  return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-}
-
-function updateGauge(score, status) {
-  const arc = document.getElementById('gauge-arc');
-  const circ = 389.56;
-  const clamped = Math.max(0, Math.min(1, Number(score || 0)));
-  arc.style.strokeDashoffset = String(circ * (1 - clamped));
-  arc.style.stroke = status === 'healthy' ? '#10b981' : (status === 'degraded' ? '#f59e0b' : '#fb7185');
-  document.getElementById('m-poi').textContent = clamped.toFixed(2);
-}
-
-async function loadInitial() {
-  const savedTheme = localStorage.getItem('coraudit_theme');
-  if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
-  const h = await fetch('/api/health').then(r => r.json());
-  const llmTag = h.detected_env_var ? `${h.detected_live_profile} (${h.detected_env_var})` : 'Cortensor Simulator Ready';
-  document.getElementById('header-pills').innerHTML = `
-    <span class="pill live"><span class="pulse-dot"></span> OpenMinion v${h.openminion_version}</span>
-    <span class="pill violet">LLM: ${llmTag}</span>
-    <span class="pill accent">Skills: ${h.skills_count} · Reports: ${h.reports_count}</span>
-    <button class="icon-btn" onclick="toggleTheme()">◐ Theme</button>
-  `;
-  document.getElementById('tab-runs-count').textContent = String(h.runs_count);
-  loadBugs();
-  loadHistory();
-  loadReports();
-  loadSkills();
-  const st = await fetch('/api/selftest').then(r => r.json());
-  if (st.ready && st.report) renderSelfTest(st.report);
-}
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    openCmdPalette();
+  } else if (e.key === 'Escape') {
+    closeCmdPalette();
+  }
+});
 
 function runPreset(name) {
-  switchTab('audit');
+  switchView('audit');
   document.getElementById('target_url').value = 'local-sim';
   document.getElementById('target_mode').value = 'cortensor_router';
   document.getElementById('probe_count').value = '3';
@@ -693,12 +1238,14 @@ function runPreset(name) {
 async function startStreamingAudit() {
   if (activeEventSource) { activeEventSource.close(); activeEventSource = null; }
   const btn = document.getElementById('btn-audit');
-  btn.disabled = true;
-  btn.textContent = 'Running Live OpenMinion Pipeline...';
+  const topBtn = document.getElementById('btn-run-top');
+  btn.disabled = true; topBtn.disabled = true;
+  btn.textContent = 'Running Pipeline...';
   document.getElementById('stream-log').innerHTML = '';
+  document.getElementById('stream-status').textContent = 'streaming';
   document.getElementById('approval-gate').classList.remove('show');
-  resetPipeline();
-  document.getElementById('pipeline-status-text').textContent = 'Executing OpenMinion APIRuntime...';
+  resetStepper();
+  runStartTs = performance.now();
 
   const body = {
     profile: document.getElementById('profile').value,
@@ -710,6 +1257,7 @@ async function startStreamingAudit() {
     approval_mode: document.getElementById('approval_mode').value,
     write_report: true,
   };
+  document.getElementById('m-mode-lbl').textContent = body.target_mode;
 
   try {
     const started = await fetch('/api/audit/start', {
@@ -718,7 +1266,7 @@ async function startStreamingAudit() {
       body: JSON.stringify(body),
     }).then(r => r.json());
     activeJobId = started.job_id;
-    appendLog('START', `Job ${activeJobId} started (profile=${started.profile}, mode=${body.approval_mode})`);
+    appendTrace('INIT', `job=${activeJobId} profile=${started.profile} policy=${body.approval_mode}`);
 
     const es = new EventSource(`/api/audit/stream/${activeJobId}`);
     activeEventSource = es;
@@ -728,68 +1276,63 @@ async function startStreamingAudit() {
       if (msg.kind === 'done' || msg.kind === 'error') {
         es.close();
         activeEventSource = null;
-        btn.disabled = false;
-        btn.textContent = '⚡ Execute Live OpenMinion Audit';
+        btn.disabled = false; topBtn.disabled = false;
+        btn.textContent = 'Execute Audit Run';
+        document.getElementById('stream-status').textContent = msg.kind;
       }
     };
     es.onerror = () => {
       es.close();
       activeEventSource = null;
-      btn.disabled = false;
-      btn.textContent = '⚡ Execute Live OpenMinion Audit';
+      btn.disabled = false; topBtn.disabled = false;
+      btn.textContent = 'Execute Audit Run';
+      document.getElementById('stream-status').textContent = 'closed';
     };
   } catch (err) {
-    appendLog('ERROR', String(err));
-    btn.disabled = false;
-    btn.textContent = '⚡ Execute Live OpenMinion Audit';
+    appendTrace('ERROR', String(err));
+    btn.disabled = false; topBtn.disabled = false;
+    btn.textContent = 'Execute Audit Run';
   }
 }
 
 function handleStreamEvent(msg) {
   if (msg.kind === 'phase') {
-    appendLog('PHASE', msg.message || msg.phase);
-    if (msg.phase === 'config_inspection') setNode('config', 'running', 'Inspecting...');
-    if (msg.phase === 'probing') {
-      setNode('config', 'done', 'Verified');
-      setNode('probe', 'running', `Probe ${msg.probe_index}/${msg.probe_total}`);
-    }
-    if (msg.phase === 'agent_synthesis') {
-      setNode('probe', 'done', 'Complete');
-      setNode('subagent', 'running', 'Reviewing PoI...');
-    }
+    appendTrace('PHASE', msg.message || msg.phase);
+    if (msg.phase === 'config_inspection') setStep('config', 'running');
+    if (msg.phase === 'probing') { setStep('config', 'done'); setStep('probe', 'running'); }
+    if (msg.phase === 'agent_synthesis') { setStep('probe', 'done'); setStep('subagent', 'running'); }
   } else if (msg.kind === 'probe') {
-    appendLog('PROBE', `${msg.mode} HTTP ${msg.http_status || 'ERR'} · ${msg.latency_ms}ms · req=${msg.request_id || '-'}`);
+    appendTrace('PROBE', `${msg.mode} http=${msg.http_status || 'ERR'} lat=${msg.latency_ms}ms req=${msg.request_id || '-'}`);
   } else if (msg.kind === 'poi_consensus') {
-    setNode('poi', msg.status === 'healthy' ? 'done' : 'warn', `PoI ${Number(msg.agreement_score).toFixed(2)}`);
-    updateGauge(msg.agreement_score, msg.status);
+    setStep('poi', msg.status === 'healthy' ? 'done' : 'warn');
+    renderMeter(msg.agreement_score, msg.status);
     document.getElementById('m-lat').textContent = `${msg.median_latency_ms}ms`;
-    document.getElementById('m-p95').textContent = `${msg.p95_latency_ms}ms`;
-    document.getElementById('m-ok').textContent = `${msg.successful_samples}/${msg.sample_count}`;
-    appendLog('POI', `Agreement=${Number(msg.agreement_score).toFixed(2)} (${msg.status}) · sha256=${msg.evidence_sha256.slice(0,14)}...`);
+    document.getElementById('m-p95').textContent = `p95 ${msg.p95_latency_ms}ms`;
+    document.getElementById('m-jitter').textContent = `jitter ${msg.latency_jitter_ms}ms`;
+    document.getElementById('m-ok').textContent = `${msg.successful_samples} / ${msg.sample_count}`;
+    appendTrace('POI', `score=${Number(msg.agreement_score).toFixed(2)} status=${msg.status} sha256=${msg.evidence_sha256.slice(0,12)}`);
   } else if (msg.kind === 'subagent') {
-    setNode('subagent', 'done', 'Reviewed');
-    appendLog('SUBAGENT', `[${msg.name}] ${msg.text}`);
+    setStep('subagent', 'done');
+    appendTrace('SUBAGENT', `[${msg.name}] ${msg.text}`);
   } else if (msg.kind === 'approval_required') {
-    setNode('policy', 'waiting', 'Awaiting Human!');
-    document.getElementById('pipeline-status-text').textContent = 'PAUSED at OpenMinion Action Policy Gate — awaiting operator click';
-    document.getElementById('approval-title').textContent = `Policy paused tool "${msg.tool_name}" — approve report write?`;
-    document.getElementById('approval-meta').textContent = `approval_id=${msg.approval_id} · target_file=${msg.filename || 'report.md'} · risk=LOCAL_WRITE`;
+    setStep('policy', 'waiting');
+    document.getElementById('m-perm').textContent = 'PAUSED';
+    document.getElementById('approval-title').textContent = `Action Policy paused tool "${msg.tool_name}" — operator decision required`;
+    document.getElementById('approval-meta').textContent = `approval_id=${msg.approval_id} · file=${msg.filename || 'report.md'} · tier=LOCAL_WRITE`;
     document.getElementById('approval-gate').classList.add('show');
-    appendLog('POLICY', `PAUSED awaiting human approval for ${msg.tool_name} (${msg.approval_id})`);
+    appendTrace('POLICY', `PAUSED tool=${msg.tool_name} approval_id=${msg.approval_id}`);
   } else if (msg.kind === 'approval') {
     document.getElementById('approval-gate').classList.remove('show');
-    setNode('policy', msg.approved ? 'done' : 'warn', msg.approved ? 'Allowed Once' : 'Denied');
-    appendLog('POLICY', `Decision=${msg.decision} for ${msg.tool_name}`);
+    setStep('policy', msg.approved ? 'done' : 'warn');
+    appendTrace('POLICY', `decision=${msg.decision} tool=${msg.tool_name}`);
   } else if (msg.kind === 'done') {
     document.getElementById('approval-gate').classList.remove('show');
-    setNode('persist', 'done', 'Persisted');
-    if (document.getElementById('node-policy').className === 'p-node') setNode('policy', 'done', 'Checked');
-    document.getElementById('pipeline-status-text').textContent = `Completed audit ${msg.result.audit_id}`;
+    setStep('persist', 'done');
+    if (document.getElementById('st-policy').className === 'step-chip') setStep('policy', 'done');
     renderAuditResult(msg.result);
     loadInitial();
   } else if (msg.kind === 'error') {
-    appendLog('ERROR', msg.message || 'Audit failed');
-    document.getElementById('pipeline-status-text').textContent = 'Error occurred during run';
+    appendTrace('ERROR', msg.message || 'Audit failed');
   }
 }
 
@@ -801,110 +1344,132 @@ async function submitApproval(decision) {
     body: JSON.stringify({ decision }),
   });
   document.getElementById('approval-gate').classList.remove('show');
-  showToast(decision === 'allow_once' ? 'Approved once — resuming OpenMinion turn!' : 'Denied — OpenMinion blocked disk write!');
+  showToast(decision === 'allow_once' ? 'Approved once — OpenMinion resumed write.' : 'Denied — disk left untouched.');
 }
 
 function renderAuditResult(res) {
-  document.getElementById('verdict-badge').innerHTML = `<span class="badge ${res.verdict.status}">${res.verdict.status}</span>`;
-  updateGauge(res.poi_report.agreement_score, res.verdict.status);
+  currentSha = res.verdict.evidence_sha256 || '';
+  document.getElementById('btn-copy-sha').disabled = !currentSha;
+  document.getElementById('kpi-verdict-tag').innerHTML = `<span class="tag ${res.verdict.status}">${res.verdict.status}</span>`;
+  renderMeter(res.poi_report.agreement_score, res.verdict.status);
+  renderSparkline(res.probes);
+  document.getElementById('m-exact').textContent = `exact ${(Number(res.poi_report.exact_match_ratio)*100).toFixed(0)}%`;
   document.getElementById('m-lat').textContent = `${res.poi_report.median_latency_ms}ms`;
-  document.getElementById('m-p95').textContent = `${res.poi_report.p95_latency_ms}ms`;
-  document.getElementById('m-ok').textContent = `${res.poi_report.successful_samples}/${res.poi_report.sample_count}`;
+  document.getElementById('m-p95').textContent = `p95 ${res.poi_report.p95_latency_ms}ms`;
+  document.getElementById('m-jitter').textContent = `jitter ${res.poi_report.latency_jitter_ms}ms`;
+  document.getElementById('m-ok').textContent = `${res.poi_report.successful_samples} / ${res.poi_report.sample_count}`;
+  document.getElementById('m-prof-line').textContent = `profile: ${res.profile}`;
   document.getElementById('m-perm').textContent = res.report_path ? 'ALLOWED' : 'DENIED';
-  document.getElementById('m-prof').textContent = res.profile;
-  document.getElementById('m-haz').textContent = String((res.config_report && res.config_report.hazards ? res.config_report.hazards.length : 0));
+  document.getElementById('m-haz').textContent = `${(res.config_report?.hazards || []).length} hazards`;
+  document.getElementById('m-report-line').textContent = res.report_path ? `wrote ${res.report_path.split(/[\\\\/]/).pop()}` : 'disk write blocked by policy';
+  document.getElementById('sha-pill').textContent = `sha256: ${currentSha.slice(0, 24)}...`;
 
-  document.getElementById('verdict-summary').innerHTML = `
-    <div style="font-size:13.5px;color:var(--text);font-weight:500">${escapeHtml(res.verdict.summary)}</div>
-    <div class="mono" style="margin-top:8px">
-      audit_id=${res.audit_id} · session=${res.session_id} · sha256=${res.verdict.evidence_sha256.slice(0,22)}...
-      <button class="btn secondary sm" style="margin-left:8px" onclick="navigator.clipboard.writeText('${res.verdict.evidence_sha256}');showToast('Copied SHA-256 evidence digest!')">Copy SHA-256</button>
-    </div>
-    ${res.report_path
-      ? `<div class="mono" style="color:var(--emerald);margin-top:6px">✓ Policy-approved report written: ${escapeHtml(res.report_path)}</div>`
-      : `<div class="mono" style="color:var(--amber);margin-top:6px">🛡️ OpenMinion Action Policy blocked disk write — zero side effects.</div>`}
+  document.getElementById('verdict-summary').textContent = res.verdict.summary;
+  document.getElementById('verdict-meta').innerHTML = `
+    <span>audit_id: <strong>${res.audit_id}</strong></span>
+    <span>session: <strong>${res.session_id}</strong></span>
+    <span>openminion_run: <strong>${res.openminion_run_id || 'deterministic'}</strong></span>
   `;
 
-  document.getElementById('subagent-box').innerHTML = res.delegated_poi_note
-    ? `<pre><strong>[OpenMinion subagent: poi_analyst]</strong>\n${escapeHtml(res.delegated_poi_note)}</pre>` : '';
+  const subBox = document.getElementById('subagent-box');
+  if (res.delegated_poi_note) {
+    subBox.style.display = 'block';
+    subBox.innerHTML = `<strong style="color:var(--accent)">subagent::poi_analyst</strong> &mdash; ${escapeHtml(res.delegated_poi_note)}`;
+  } else {
+    subBox.style.display = 'none';
+  }
 
   const maxLat = Math.max(10, ...res.probes.map(p => Number(p.latency_ms || 0)));
-  document.getElementById('probes-table').innerHTML = `
-    <table>
-      <thead><tr><th>#</th><th>Mode</th><th>HTTP</th><th>Latency</th><th>X-Request-ID</th><th>Observed Output / Signal</th></tr></thead>
-      <tbody>
-        ${res.probes.map((p, i) => {
-          const pct = Math.min(100, Math.round((Number(p.latency_ms || 0) / maxLat) * 100));
-          const detail = p.ok ? p.response_text : `${p.error_code}: ${p.error_message}`;
-          return `
-            <tr>
-              <td><b>${i+1}</b></td>
-              <td class="mono">${p.mode}</td>
-              <td><span class="badge ${p.ok ? 'healthy' : 'unhealthy'}">${p.http_status || 'ERR'}</span></td>
-              <td class="mono">${p.latency_ms}ms <span class="lat-bar-bg"><span class="lat-bar" style="width:${pct}%"></span></span></td>
-              <td class="mono">${p.request_id || '-'}</td>
-              <td>${escapeHtml(detail.slice(0, 78))}</td>
-            </tr>
-          `;
-        }).join('')}
-      </tbody>
-    </table>
-  `;
+  document.getElementById('probes-tbody').innerHTML = res.probes.map((p, i) => {
+    const pct = Math.min(100, Math.round((Number(p.latency_ms || 0) / maxLat) * 100));
+    const detail = p.ok ? p.response_text : `${p.error_code}: ${p.error_message}`;
+    return `
+      <tr>
+        <td class="mono muted">${i + 1}</td>
+        <td class="mono">${escapeHtml(p.mode)}</td>
+        <td><span class="tag ${p.ok ? 'healthy' : 'unhealthy'}">${p.http_status || 'ERR'}</span></td>
+        <td class="mono">${p.latency_ms}ms<span class="bar-track"><span class="bar-fill" style="width:${pct}%"></span></span></td>
+        <td class="mono muted">${escapeHtml(p.request_id || '—')}</td>
+        <td>${escapeHtml(detail.slice(0, 84))}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function copyCurrentSha() {
+  if (!currentSha) return;
+  navigator.clipboard.writeText(currentSha);
+  showToast('Copied SHA-256 consensus digest.');
 }
 
 async function runSelfTest() {
   const btn = document.getElementById('btn-selftest');
-  if (btn) { btn.disabled = true; btn.textContent = 'Running 10 Blocks (~15s)...'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Running 10 Blocks...'; }
   try {
     const report = await fetch('/api/selftest', { method: 'POST' }).then(r => r.json());
     renderSelfTest(report);
-    showToast(`OpenMinion ${report.openminion_version}: ${report.blocks_passed}/${report.blocks_total} blocks verified!`);
+    showToast(`Verified ${report.blocks_passed}/${report.blocks_total} OpenMinion blocks.`);
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '🧪 Re-Run All 10 Blocks'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Re-Run 10-Block Suite'; }
   }
 }
 
 function renderSelfTest(report) {
-  document.getElementById('tab-blocks-count').textContent = `${report.blocks_passed}/${report.blocks_total}`;
-  document.getElementById('blocks-badge').textContent = `OpenMinion v${report.openminion_version} · ${report.blocks_passed}/${report.blocks_total} PASS · ${report.upstream_bugs_reproduced} BUGS REPRODUCED`;
-  document.getElementById('blocks-grid').innerHTML = report.block_results.map(b => `
-    <div class="block-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
-        <strong style="font-size:13.5px">${escapeHtml(b.block_name)}</strong>
-        <span class="badge ${b.status}">${b.status.replaceAll('_',' ')} · ${b.duration_ms}ms</span>
-      </div>
-      <div class="muted">${escapeHtml(b.summary)}</div>
-    </div>
+  document.getElementById('nav-blocks-count').textContent = `${report.blocks_passed}/${report.blocks_total}`;
+  document.getElementById('blocks-badge').textContent = `v${report.openminion_version} · ${report.blocks_passed}/${report.blocks_total} passed · ${report.upstream_bugs_reproduced} bugs reproduced`;
+  document.getElementById('blocks-tbody').innerHTML = report.block_results.map(b => `
+    <tr>
+      <td><strong>${escapeHtml(b.block_name)}</strong></td>
+      <td><span class="tag ${b.status}">${b.status.replaceAll('_',' ')}</span></td>
+      <td class="mono muted">${b.duration_ms}ms</td>
+      <td>${escapeHtml(b.summary)}</td>
+    </tr>
   `).join('');
   loadBugs();
 }
 
 async function loadBugs() {
   const d = await fetch('/api/bugs').then(r => r.json());
-  document.getElementById('bugs-list').innerHTML = d.bugs.map(b => {
-    const patchKey = b.bug_id === 'OM-BUG-01' ? 'fix1' : 'fix2';
-    const issueKey = b.bug_id === 'OM-BUG-01' ? 'issue1' : 'issue2';
-    return `
-      <div class="bug-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-          <strong style="font-size:14px">${b.bug_id}: ${escapeHtml(b.title)}</strong>
-          <div style="display:flex;gap:6px;align-items:center">
-            <span class="badge ${b.reproduced ? b.severity : 'passed'}">${b.reproduced ? 'REPRODUCED ('+b.severity+')' : 'PATCHED'}</span>
-            <button class="btn secondary sm" onclick="copyUpstreamDoc('${issueKey}')">Copy Issue</button>
-            <button class="btn secondary sm" onclick="copyUpstreamDoc('${patchKey}')">Copy Fix Patch</button>
-          </div>
-        </div>
-        <div class="mono" style="margin-bottom:5px">${escapeHtml(b.file_reference)}</div>
-        <div class="muted"><strong>Expected:</strong> ${escapeHtml(b.expected)}<br/><strong>Actual:</strong> ${escapeHtml(b.actual)}</div>
+  cachedBugs = d.bugs || [];
+  document.getElementById('bugs-list').innerHTML = cachedBugs.map((b, idx) => `
+    <div class="bug-row ${idx === 0 ? 'selected' : ''}" id="bug-row-${b.bug_id}" onclick="selectBug('${b.bug_id}')">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+        <span class="mono" style="font-weight:600;color:var(--fg)">${b.bug_id}</span>
+        <span class="tag ${b.reproduced ? b.severity : 'passed'}">${b.reproduced ? 'REPRODUCED · ' + b.severity : 'PATCHED'}</span>
       </div>
-    `;
-  }).join('');
+      <div style="font-weight:600;margin-bottom:4px">${escapeHtml(b.title)}</div>
+      <div class="mono muted" style="font-size:11px">${escapeHtml(b.file_reference)}</div>
+    </div>
+  `).join('');
+  if (cachedBugs.length) selectBug(cachedBugs[0].bug_id);
 }
 
-async function copyUpstreamDoc(docKey) {
-  const res = await fetch(`/api/patches/${docKey}`).then(r => r.json());
+async function selectBug(bugId) {
+  document.querySelectorAll('.bug-row').forEach(el => el.classList.toggle('selected', el.id === 'bug-row-' + bugId));
+  const isFirst = bugId === 'OM-BUG-01';
+  activeBugDoc = { issue: isFirst ? 'issue1' : 'issue2', fix: isFirst ? 'fix1' : 'fix2' };
+  const res = await fetch(`/api/patches/${activeBugDoc.fix}`).then(r => r.json());
+  document.getElementById('diff-title').textContent = `${bugId} — ${res.filename}`;
+  const html = res.content.split('\n').map(line => {
+    const safe = escapeHtml(line);
+    if (line.startsWith('+') && !line.startsWith('+++')) return `<span class="diff-add">${safe}</span>`;
+    if (line.startsWith('-') && !line.startsWith('---')) return `<span class="diff-del">${safe}</span>`;
+    if (line.startsWith('@@')) return `<span class="diff-hunk">${safe}</span>`;
+    return safe + '\n';
+  }).join('');
+  document.getElementById('diff-viewer').innerHTML = html;
+}
+
+async function copyActiveIssue() {
+  const res = await fetch(`/api/patches/${activeBugDoc.issue}`).then(r => r.json());
   await navigator.clipboard.writeText(res.content);
-  showToast(`Copied ${res.filename} to clipboard!`);
+  showToast(`Copied ${res.filename}`);
+}
+
+async function copyActivePatch() {
+  const res = await fetch(`/api/patches/${activeBugDoc.fix}`).then(r => r.json());
+  await navigator.clipboard.writeText(res.content);
+  showToast(`Copied ${res.filename}`);
 }
 
 function loadBrokenConfigPreset() {
@@ -933,24 +1498,29 @@ function loadBrokenConfigPreset() {
 
 async function inspectPastedConfig() {
   const raw = document.getElementById('config-editor').value.trim();
-  if (!raw) { showToast('Paste an agents.json config first!'); return; }
+  if (!raw) { loadBrokenConfigPreset(); return; }
   const res = await fetch('/api/config/inspect', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ config_text: raw }),
   }).then(r => r.json());
+  const pill = document.getElementById('config-status-pill');
   const box = document.getElementById('config-hazards-box');
   if (!res.hazards || !res.hazards.length) {
-    box.innerHTML = '<div class="badge healthy">✓ Config Healthy — 0 Cortensor/OpenMinion Hazards Detected</div>';
+    pill.className = 'tag healthy';
+    pill.textContent = '0 HAZARDS';
+    box.innerHTML = '<div class="tag healthy">Config passed all Cortensor &amp; OpenMinion 0.1 hygiene checks.</div>';
     return;
   }
+  pill.className = res.healthy ? 'tag warning' : 'tag critical';
+  pill.textContent = `${res.hazards.length} HAZARDS`;
   box.innerHTML = res.hazards.map(h => `
-    <div class="hazard-card ${h.severity}">
+    <div class="hazard-row ${h.severity}">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-        <strong style="font-size:13px">${escapeHtml(h.code)}</strong>
-        <span class="badge ${h.severity}">${h.severity}</span>
+        <span class="mono" style="font-weight:600;color:var(--fg)">${escapeHtml(h.code)}</span>
+        <span class="tag ${h.severity}">${h.severity}</span>
       </div>
-      <div class="mono" style="margin-bottom:4px">${escapeHtml(h.field_path)}</div>
+      <div class="mono muted" style="font-size:11px;margin-bottom:4px">${escapeHtml(h.field_path)}</div>
       <div class="muted">${escapeHtml(h.message)}</div>
     </div>
   `).join('');
@@ -966,75 +1536,95 @@ async function applySafeConfigPatch() {
   }).then(r => r.json());
   document.getElementById('config-editor').value = res.patched_text;
   document.getElementById('patched-output-box').innerHTML = `
-    <div class="badge healthy" style="margin-bottom:8px">✓ Applied ${res.patches_applied} Safe Cortensor Fix(es) · Backup Created</div>
-    <div class="muted">Re-scanning patched config: <strong>${res.remaining_hazards}</strong> critical hazard(s) remaining.</div>
+    <div class="tag healthy">Applied ${res.patches_applied} safe patches · ${res.remaining_hazards} critical hazards remaining</div>
   `;
   inspectPastedConfig();
-  showToast(`Applied ${res.patches_applied} safe config remediations!`);
+  showToast(`Applied ${res.patches_applied} safe config remediations.`);
 }
 
 async function loadHistory() {
   const d = await fetch('/api/history?limit=12').then(r => r.json());
-  document.getElementById('tab-runs-count').textContent = String(d.runs.length);
-  document.getElementById('history-box').innerHTML = d.runs.length
+  document.getElementById('nav-runs-count').textContent = String(d.runs.length);
+  document.getElementById('history-tbody').innerHTML = d.runs.length
     ? d.runs.map(r => `
-      <div style="padding:10px 0;border-bottom:1px solid var(--border)">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <span class="mono">${r.audit_id}</span>
-          <span class="badge ${r.status}">${r.status} · PoI ${Number(r.poi_agreement_score).toFixed(2)}</span>
-        </div>
-        <div class="muted" style="margin-top:4px">session=${r.session_id} · profile=${r.profile} · sha256=${r.evidence_sha256.slice(0,14)}...</div>
-      </div>
+      <tr>
+        <td class="mono">${r.audit_id}</td>
+        <td><span class="tag ${r.status}">${r.status}</span></td>
+        <td class="mono">${Number(r.poi_agreement_score).toFixed(2)}</td>
+        <td class="mono muted">${r.session_id} · ${r.profile}</td>
+      </tr>
     `).join('')
-    : 'No persisted runs yet. Run any audit in Live Audit Studio!';
+    : '<tr><td colspan="4" class="muted" style="padding:14px">No runs recorded yet.</td></tr>';
 
   document.getElementById('memory-box').innerHTML = d.memory.length
     ? d.memory.map(m => `
-      <div style="padding:10px 0;border-bottom:1px solid var(--border)">
-        <div class="mono">${escapeHtml(m.id)} · ns=${escapeHtml(JSON.stringify(m.namespace))}</div>
-        <div class="muted" style="margin-top:4px">${escapeHtml(m.content)}</div>
+      <div class="bug-row" style="cursor:default">
+        <div class="mono" style="color:var(--accent);font-size:11px">${escapeHtml(m.id)}</div>
+        <div style="margin:4px 0">${escapeHtml(m.content)}</div>
+        <div class="mono muted" style="font-size:10.5px">ns=${escapeHtml(JSON.stringify(m.namespace))}</div>
       </div>
     `).join('')
-    : 'No MemoryBundle records yet.';
+    : '<div class="muted">No MemoryBundle facts recorded yet.</div>';
 }
 
 async function loadReports() {
   const d = await fetch('/api/reports').then(r => r.json());
   document.getElementById('reports-list').innerHTML = d.reports.length
     ? d.reports.map(r => `
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
-        <span class="mono">${escapeHtml(r.filename)} (${r.bytes} B)</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)">
+        <span class="mono">${escapeHtml(r.filename)} <span class="muted">(${r.bytes} B)</span></span>
         <div style="display:flex;gap:6px">
-          <button class="btn secondary sm" onclick="previewReport('${escapeHtml(r.filename)}')">Preview</button>
-          <a class="btn secondary sm" href="/api/reports/${encodeURIComponent(r.filename)}?download=1" style="text-decoration:none">⬇ .md</a>
+          <button class="btn btn-outline btn-sm" onclick="previewReport('${escapeHtml(r.filename)}')">View</button>
+          <a class="btn btn-outline btn-sm" href="/api/reports/${encodeURIComponent(r.filename)}?download=1" style="text-decoration:none">Download</a>
         </div>
       </div>
     `).join('')
-    : 'No approved reports written yet.';
+    : '<div class="muted">No approved reports written yet.</div>';
 }
 
 async function previewReport(filename) {
   const d = await fetch(`/api/reports/${encodeURIComponent(filename)}`).then(r => r.json());
-  document.getElementById('report-preview').innerHTML = `<pre>${escapeHtml(d.content)}</pre>`;
+  const el = document.getElementById('report-preview');
+  el.style.display = 'block';
+  el.textContent = d.content;
 }
 
 async function loadSkills() {
   const d = await fetch('/api/skills').then(r => r.json());
   document.getElementById('skills-list').innerHTML = d.skills.length
     ? d.skills.map(s => `
-      <div style="padding:10px 0;border-bottom:1px solid var(--border)">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <strong style="font-size:13px">${escapeHtml(s.name)}</strong>
-          <span class="badge passed">SKILL.md Verified</span>
+      <div class="bug-row" style="cursor:default">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <strong>${escapeHtml(s.name)}</strong>
+          <span class="tag passed">SKILL.md Verified</span>
         </div>
-        <pre style="margin-top:8px;max-height:140px">${escapeHtml(s.content.slice(0, 420))}...</pre>
+        <pre class="diff-view" style="max-height:130px;padding:10px">${escapeHtml(s.content.slice(0, 360))}...</pre>
       </div>
     `).join('')
-    : 'No repository skills found.';
+    : '<div class="muted">No skills discovered.</div>';
+}
+
+async function loadInitial() {
+  initMeter();
+  const savedTheme = localStorage.getItem('coraudit_theme');
+  if (savedTheme) {
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    document.getElementById('theme-toggle-btn').textContent = savedTheme === 'dark' ? 'Paper' : 'Obsidian';
+  }
+  const h = await fetch('/api/health').then(r => r.json());
+  document.getElementById('rail-sdk').textContent = `openminion ${h.openminion_version}`;
+  document.getElementById('rail-llm').textContent = h.detected_env_var
+    ? `LLM: ${h.detected_live_profile} (${h.detected_env_var})`
+    : 'LLM: Cortensor Simulator';
+  document.getElementById('nav-runs-count').textContent = String(h.runs_count);
+  loadHistory();
+  loadBugs();
+  const st = await fetch('/api/selftest').then(r => r.json());
+  if (st.ready && st.report) renderSelfTest(st.report);
 }
 
 loadInitial();
 </script>
 </body>
 </html>
-"""
+""".replace("__CORAUDIT_LOGO_SVG__", CORAUDIT_LOGO_SVG)
